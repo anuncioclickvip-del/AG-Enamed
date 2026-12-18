@@ -3,3 +3,4 @@
 firebase-debug.log
 .dev.vars
 node_modules/
+dist/
