@@ -1,0 +1,8 @@
+name = "ag-enamed-proxy"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = true
