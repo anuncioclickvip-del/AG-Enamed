@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'jjoserobertorocharocha@gmail.com',
+          'anuncioclickvip@gmail.com'
+        ];
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Campos que só o admin (ou o backend, via Admin SDK) pode gravar.
+    // Qualquer novo campo de cobrança ou permissão em /users precisa entrar nesta lista.
+    function camposProtegidos() {
+      return [
+        'plano', 'plan', 'assinatura', 'subscription', 'assinante',
+        'status', 'statusAssinatura', 'subscriptionStatus',
+        'ativa', 'validaAte', 'expiraEm', 'expiresAt', 'premium',
+        'admin', 'isAdmin', 'role'
+      ];
+    }
+
+    // Cada usuário acessa só o próprio documento, sem criar nem alterar plano/assinatura.
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && !request.resource.data.keys().hasAny(camposProtegidos());
+
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposProtegidos());
+    }
+
+    // Bloqueio padrão: tudo que não foi liberado acima fica restrito ao admin.
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,142 @@
+[debug] [2026-12-18T20:31:36.940Z] ----------------------------------------------------------------------
+[debug] [2026-12-18T20:31:36.946Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js init hosting
+[debug] [2026-12-18T20:31:36.947Z] CLI Version:   15.22.3
+[debug] [2026-12-18T20:31:36.947Z] Platform:      win32
+[debug] [2026-12-18T20:31:36.948Z] Node Version:  v20.20.2
+[debug] [2026-12-18T20:31:36.948Z] Detected Agent: unknown
+[debug] [2026-12-18T20:31:36.948Z] Time:          Fri Dec 18 2026 17:31:36 GMT-0300 (Horário Padrão de Brasília)
+[debug] [2026-12-18T20:31:36.949Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-18T20:31:36.956Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[info] 
+     ######## #### ########  ######## ########     ###     ######  ########
+     ##        ##  ##     ## ##       ##     ##  ##   ##  ##       ##
+     ######    ##  ########  ######   ########  #########  ######  ######
+     ##        ##  ##    ##  ##       ##     ## ##     ##       ## ##
+     ##       #### ##     ## ######## ########  ##     ##  ######  ########
+
+You're about to initialize a Firebase project in this directory:
+
+  C:\Users\Dell\OneDrive\Desktop\AG-Enamed
+
+[debug] [2026-12-18T20:31:42.006Z] <<< [apiv2][status] GET https://firebase-public.firebaseio.com/cli.json 200
+[debug] [2026-12-18T20:31:42.007Z] <<< [apiv2][body] GET https://firebase-public.firebaseio.com/cli.json {"cloudBuildErrorAfter":1594252800000,"cloudBuildWarnAfter":1590019200000,"defaultNode10After":1594252800000,"minVersion":"3.0.5","node8DeploysDisabledAfter":1613390400000,"node8RuntimeDisabledAfter":1615809600000,"node8WarnAfter":1600128000000}
+[info] 
+=== Account Setup
+[info] 
+[info] Which account do you want to use for this project? Choose an account or add a new one now
+[info] 
+[debug] [2026-12-18T20:33:59.546Z] ExitPromptError: User force closed the prompt with SIGINT
+    at Interface.sigint (C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\@inquirer\core\dist\commonjs\lib\create-prompt.js:101:37)
+    at Interface.emit (node:events:524:28)
+    at [_ttyWrite] [as _ttyWrite] (node:internal/readline/interface:1134:18)
+    at ReadStream.onkeypress (node:internal/readline/interface:267:20)
+    at ReadStream.emit (node:events:536:35)
+    at emitKeys (node:internal/readline/utils:371:14)
+    at emitKeys.next (<anonymous>)
+    at ReadStream.onData (node:internal/readline/emitKeypressEvents:64:36)
+    at ReadStream.emit (node:events:524:28)
+    at addChunk (node:internal/streams/readable:561:12)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2026-12-18T20:44:25.949Z] ----------------------------------------------------------------------
+[debug] [2026-12-18T20:44:25.972Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only hosting
+[debug] [2026-12-18T20:44:25.972Z] CLI Version:   15.22.3
+[debug] [2026-12-18T20:44:25.973Z] Platform:      win32
+[debug] [2026-12-18T20:44:25.973Z] Node Version:  v20.20.2
+[debug] [2026-12-18T20:44:25.973Z] Detected Agent: unknown
+[debug] [2026-12-18T20:44:25.974Z] Time:          Fri Dec 18 2026 17:44:25 GMT-0300 (Horário Padrão de Brasília)
+[debug] [2026-12-18T20:44:25.974Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-18T20:44:32.959Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-18T20:44:32.960Z] > authorizing via signed-in user (jjoserobertorocharocha@gmail.com)
+[debug] [2026-12-18T20:44:32.960Z] [iam] checking project ag-enamed for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-18T20:44:32.965Z] Checked if tokens are valid: false, expires at: 1797596601468
+[debug] [2026-12-18T20:44:32.966Z] Checked if tokens are valid: false, expires at: 1797596601468
+[debug] [2026-12-18T20:44:32.966Z] > refreshing access token with scopes: []
+[debug] [2026-12-18T20:44:32.971Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-18T20:44:32.972Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-18T20:44:33.371Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-12-18T20:44:33.371Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-18T20:44:33.398Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions [none]
+[debug] [2026-12-18T20:44:33.398Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions  x-goog-user-project=ag-enamed
+[debug] [2026-12-18T20:44:33.398Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-18T20:44:34.307Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions 403
+[debug] [2026-12-18T20:44:34.308Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions {"error":{"code":403,"message":"Caller does not have required permission to use project ag-enamed. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission, by visiting https://console.developers.google.com/iam-admin/iam?project=ag-enamed and then retry. Propagation of the new permission may take a few minutes.","status":"PERMISSION_DENIED","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"USER_PROJECT_DENIED","domain":"googleapis.com","metadata":{"service":"cloudresourcemanager.googleapis.com","consumer":"projects/ag-enamed","consoleUrl":"https://console.developers.google.com/iam-admin/iam?project=ag-enamed","containerInfo":"ag-enamed"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"Caller does not have required permission to use project ag-enamed. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission, by visiting https://console.developers.google.com/iam-admin/iam?project=ag-enamed and then retry. Propagation of the new permission may take a few minutes."},{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Google developer console IAM admin","url":"https://console.developers.google.com/iam-admin/iam?project=ag-enamed"}]}]}}
+[debug] [2026-12-18T20:44:34.309Z] [iam] error while checking permissions, command may fail: Request to https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions had HTTP Error: 403, Caller does not have required permission to use project ag-enamed. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission, by visiting https://console.developers.google.com/iam-admin/iam?project=ag-enamed and then retry. Propagation of the new permission may take a few minutes.
+[debug] [2026-12-18T20:44:34.310Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:44:34.310Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:44:34.310Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/ag-enamed [none]
+[debug] [2026-12-18T20:44:34.757Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/ag-enamed 403
+[debug] [2026-12-18T20:44:34.757Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/ag-enamed {"error":{"code":403,"message":"The caller does not have permission","status":"PERMISSION_DENIED"}}
+[debug] [2026-12-18T20:44:34.759Z] Request to https://firebase.googleapis.com/v1beta1/projects/ag-enamed had HTTP Error: 403, The caller does not have permission
+[debug] [2026-12-18T20:44:34.764Z] FirebaseError: Request to https://firebase.googleapis.com/v1beta1/projects/ag-enamed had HTTP Error: 403, The caller does not have permission
+    at responseToError (C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\responseToError.js:53:12)
+    at RetryOperation._fn (C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\apiv2.js:381:77)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+[error] 
+[error] Error: Failed to get Firebase project ag-enamed. Please make sure the project exists and your account has permission to access it.
+[debug] [2026-12-18T20:46:32.646Z] ----------------------------------------------------------------------
+[debug] [2026-12-18T20:46:32.669Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only hosting
+[debug] [2026-12-18T20:46:32.669Z] CLI Version:   15.22.3
+[debug] [2026-12-18T20:46:32.670Z] Platform:      win32
+[debug] [2026-12-18T20:46:32.670Z] Node Version:  v20.20.2
+[debug] [2026-12-18T20:46:32.670Z] Detected Agent: unknown
+[debug] [2026-12-18T20:46:32.670Z] Time:          Fri Dec 18 2026 17:46:32 GMT-0300 (Horário Padrão de Brasília)
+[debug] [2026-12-18T20:46:32.671Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-18T20:46:38.753Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-18T20:46:38.754Z] > authorizing via signed-in user (jjoserobertorocharocha@gmail.com)
+[debug] [2026-12-18T20:46:38.754Z] [iam] checking project ag-enamed for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-18T20:46:38.757Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:46:38.758Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:46:38.759Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions [none]
+[debug] [2026-12-18T20:46:38.760Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions  x-goog-user-project=ag-enamed
+[debug] [2026-12-18T20:46:38.760Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-18T20:46:39.886Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions 403
+[debug] [2026-12-18T20:46:39.888Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions {"error":{"code":403,"message":"Caller does not have required permission to use project ag-enamed. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission, by visiting https://console.developers.google.com/iam-admin/iam?project=ag-enamed and then retry. Propagation of the new permission may take a few minutes.","status":"PERMISSION_DENIED","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"USER_PROJECT_DENIED","domain":"googleapis.com","metadata":{"consoleUrl":"https://console.developers.google.com/iam-admin/iam?project=ag-enamed","service":"cloudresourcemanager.googleapis.com","containerInfo":"ag-enamed","consumer":"projects/ag-enamed"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"Caller does not have required permission to use project ag-enamed. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission, by visiting https://console.developers.google.com/iam-admin/iam?project=ag-enamed and then retry. Propagation of the new permission may take a few minutes."},{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Google developer console IAM admin","url":"https://console.developers.google.com/iam-admin/iam?project=ag-enamed"}]}]}}
+[debug] [2026-12-18T20:46:39.890Z] [iam] error while checking permissions, command may fail: Request to https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions had HTTP Error: 403, Caller does not have required permission to use project ag-enamed. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission, by visiting https://console.developers.google.com/iam-admin/iam?project=ag-enamed and then retry. Propagation of the new permission may take a few minutes.
+[debug] [2026-12-18T20:46:39.892Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:46:39.892Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:46:39.893Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/ag-enamed [none]
+[debug] [2026-12-18T20:46:40.372Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/ag-enamed 403
+[debug] [2026-12-18T20:46:40.372Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/ag-enamed {"error":{"code":403,"message":"The caller does not have permission","status":"PERMISSION_DENIED"}}
+[debug] [2026-12-18T20:46:40.373Z] Request to https://firebase.googleapis.com/v1beta1/projects/ag-enamed had HTTP Error: 403, The caller does not have permission
+[debug] [2026-12-18T20:46:40.377Z] FirebaseError: Request to https://firebase.googleapis.com/v1beta1/projects/ag-enamed had HTTP Error: 403, The caller does not have permission
+    at responseToError (C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\responseToError.js:53:12)
+    at RetryOperation._fn (C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\apiv2.js:381:77)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+[error] 
+[error] Error: Failed to get Firebase project ag-enamed. Please make sure the project exists and your account has permission to access it.
+[debug] [2026-12-18T20:48:21.902Z] ----------------------------------------------------------------------
+[debug] [2026-12-18T20:48:21.945Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only hosting
+[debug] [2026-12-18T20:48:21.946Z] CLI Version:   15.22.3
+[debug] [2026-12-18T20:48:21.946Z] Platform:      win32
+[debug] [2026-12-18T20:48:21.947Z] Node Version:  v20.20.2
+[debug] [2026-12-18T20:48:21.947Z] Detected Agent: unknown
+[debug] [2026-12-18T20:48:21.947Z] Time:          Fri Dec 18 2026 17:48:21 GMT-0300 (Horário Padrão de Brasília)
+[debug] [2026-12-18T20:48:21.948Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-18T20:48:28.036Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-18T20:48:28.037Z] > authorizing via signed-in user (jjoserobertorocharocha@gmail.com)
+[debug] [2026-12-18T20:48:28.037Z] [iam] checking project ag-enamed for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-18T20:48:28.041Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:48:28.041Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:48:28.044Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions [none]
+[debug] [2026-12-18T20:48:28.044Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions  x-goog-user-project=ag-enamed
+[debug] [2026-12-18T20:48:28.044Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-18T20:48:29.165Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions 403
+[debug] [2026-12-18T20:48:29.166Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions {"error":{"code":403,"message":"Caller does not have required permission to use project ag-enamed. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission, by visiting https://console.developers.google.com/iam-admin/iam?project=ag-enamed and then retry. Propagation of the new permission may take a few minutes.","status":"PERMISSION_DENIED","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"USER_PROJECT_DENIED","domain":"googleapis.com","metadata":{"consoleUrl":"https://console.developers.google.com/iam-admin/iam?project=ag-enamed","containerInfo":"ag-enamed","service":"cloudresourcemanager.googleapis.com","consumer":"projects/ag-enamed"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"Caller does not have required permission to use project ag-enamed. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission, by visiting https://console.developers.google.com/iam-admin/iam?project=ag-enamed and then retry. Propagation of the new permission may take a few minutes."},{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Google developer console IAM admin","url":"https://console.developers.google.com/iam-admin/iam?project=ag-enamed"}]}]}}
+[debug] [2026-12-18T20:48:29.169Z] [iam] error while checking permissions, command may fail: Request to https://cloudresourcemanager.googleapis.com/v1/projects/ag-enamed:testIamPermissions had HTTP Error: 403, Caller does not have required permission to use project ag-enamed. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission, by visiting https://console.developers.google.com/iam-admin/iam?project=ag-enamed and then retry. Propagation of the new permission may take a few minutes.
+[debug] [2026-12-18T20:48:29.170Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:48:29.170Z] Checked if tokens are valid: true, expires at: 1797630272371
+[debug] [2026-12-18T20:48:29.171Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/ag-enamed [none]
+[debug] [2026-12-18T20:48:29.560Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/ag-enamed 403
+[debug] [2026-12-18T20:48:29.560Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/ag-enamed {"error":{"code":403,"message":"The caller does not have permission","status":"PERMISSION_DENIED"}}
+[debug] [2026-12-18T20:48:29.561Z] Request to https://firebase.googleapis.com/v1beta1/projects/ag-enamed had HTTP Error: 403, The caller does not have permission
+[debug] [2026-12-18T20:48:29.580Z] FirebaseError: Request to https://firebase.googleapis.com/v1beta1/projects/ag-enamed had HTTP Error: 403, The caller does not have permission
+    at responseToError (C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\responseToError.js:53:12)
+    at RetryOperation._fn (C:\Users\Dell\AppData\Roaming\npm\node_modules\firebase-tools\lib\apiv2.js:381:77)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+[error] 
+[error] Error: Failed to get Firebase project ag-enamed. Please make sure the project exists and your account has permission to access it.
