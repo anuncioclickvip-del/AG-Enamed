@@ -30,10 +30,28 @@
       </div>
     </div>
 
+    <section class="chat" aria-labelledby="chat-title">
+      <h2 id="chat-title">Pergunte ao Tutor</h2>
+      <div id="chat-log"></div>
+      <form id="chat-form">
+        <label for="chat-input">Sua dúvida, questão ou caso clínico</label>
+        <textarea id="chat-input" maxlength="8000" required aria-describedby="chat-aviso"></textarea>
+        <label for="chat-mode">Formato da resposta</label>
+        <select id="chat-mode">
+          <option value="resumido">Resumido</option>
+          <option value="detalhado">Detalhado</option>
+        </select>
+        <p id="chat-aviso">Não inclua nome, CPF ou prontuário de pacientes reais. <a href="/privacidade">Política de Privacidade</a></p>
+        <button id="chat-send" type="submit">Enviar pergunta</button>
+        <p id="chat-status" role="status"></p>
+      </form>
+    </section>
+
     <footer>
       <div class="badge">Base pronta — próximo passo: Firebase + Worker</div>
       <p class="footer">Ferramenta de apoio ao estudo médico. Não substitui avaliação ou prescrição profissional.</p>
     </footer>
   </div>
+  <script type="module" src="/chat.js"></script>
 </body>
 </html>
