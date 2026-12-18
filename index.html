@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AG-Enamed — IA Médica & Preparação ENAMED/ENARE</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      width: min(680px, 100%);
+      background: #1a1a1a;
+      border: 1px solid #DAA520;
+      border-radius: 16px;
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .logo {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #FFD700;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      font-size: 1rem;
+      color: #e0e0e0;
+      margin-bottom: 28px;
+      line-height: 1.4;
+    }
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: #0d0d0d;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: left;
+    }
+    .card strong {
+      color: #DAA520;
+      display: block;
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+    .card span {
+      color: #cccccc;
+      font-size: 0.92rem;
+    }
+    .badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #DAA520;
+      color: #FFD700;
+      font-size: 0.85rem;
+    }
+    .footer {
+      margin-top: 18px;
+      font-size: 0.8rem;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">AG-Enamed</div>
+    <p class="subtitle">
+      IA Médica &amp; Preparação ENAMED / ENARE — Foco em Protocolos Brasileiros (PCDT / Ministério da Saúde)
+    </p>
+
+    <div class="modes">
+      <div class="card">
+        <strong>Estudo / ENAMED</strong>
+        <span>Resolução comentada, conceitos-chave e revisão rápida para provas.</span>
+      </div>
+      <div class="card">
+        <strong>Caso Clínico / Internato</strong>
+        <span>Raciocínio clínico passo a passo com foco na prática brasileira.</span>
+      </div>
+      <div class="card">
+        <strong>Buscar Diretriz / Protocolo</strong>
+        <span>Consulta estruturada com referência a protocolos nacionais.</span>
+      </div>
+    </div>
+
+    <div class="badge">Base pronta — próximo passo: Firebase + Worker</div>
+    <p class="footer">Ferramenta de apoio ao estudo médico. Não substitui avaliação ou prescrição profissional.</p>
+  </div>
+</body>
+</html>
