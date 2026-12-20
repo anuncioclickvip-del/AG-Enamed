@@ -1,3 +1,5 @@
+import { abrirLogin, obterToken } from './login.js?v=2'; // mesma versão usada no index.html
+
 const WORKER_URL = 'https://ag-enamed-proxy.anuncioclickvip.workers.dev/chat';
 const MAX_HISTORY = 10;
 
@@ -16,6 +18,23 @@ form.addEventListener('submit', async (event) => {
 
   button.disabled = true;
   statusLine.textContent = 'O Tutor está preparando a resposta…';
+
+  let idToken;
+  try {
+    idToken = await obterToken();
+  } catch (error) {
+    console.error('Login', error);
+    statusLine.textContent = 'Não foi possível conferir o seu login. Verifique sua internet e tente novamente.';
+    button.disabled = false;
+    return;
+  }
+  if (!idToken) {
+    statusLine.textContent = 'Entre com sua conta Google e envie a pergunta de novo.';
+    button.disabled = false;
+    abrirLogin('Para usar o Tutor, entre com sua conta Google. Sua pergunta continua escrita.');
+    return;
+  }
+
   const question = addMessage('Você', 'chat-user');
   question.append(el('p', message));
   input.value = '';
@@ -24,7 +43,7 @@ form.addEventListener('submit', async (event) => {
     const response = await fetch(WORKER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, history: history.slice(-MAX_HISTORY), mode: mode.value }),
+      body: JSON.stringify({ message, history: history.slice(-MAX_HISTORY), mode: mode.value, idToken }),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.reply) {

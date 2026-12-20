@@ -72,11 +72,27 @@ function esperar(ativo, texto = '') {
   aviso.textContent = texto;
 }
 
-$('conta').addEventListener('click', () => {
-  aviso.textContent = '';
-  modal.showModal();
+export function abrirLogin(texto = '') {
+  aviso.textContent = texto;
+  if (!modal.open) modal.showModal();
   carregar().catch(() => {}); // a falha é mostrada quando a pessoa clicar em Entrar
-});
+}
+
+// Comprovante de login enviado ao Worker, ou null se ninguém entrou.
+export function obterToken() {
+  const ler = async () => {
+    const { auth } = await carregar();
+    await auth.authStateReady();
+    return auth.currentUser ? auth.currentUser.getIdToken() : null;
+  };
+  let relogio;
+  const limite = new Promise((_, falhar) => {
+    relogio = setTimeout(() => falhar(new Error('Tempo esgotado ao conferir o login')), LIMITE_MS);
+  });
+  return Promise.race([ler(), limite]).finally(() => clearTimeout(relogio));
+}
+
+$('conta').addEventListener('click', () => abrirLogin());
 $('login-fechar').addEventListener('click', () => modal.close());
 modal.addEventListener('close', () => {
   tentativa++;

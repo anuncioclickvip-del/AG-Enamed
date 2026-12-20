@@ -6,3 +6,8 @@ compatibility_date = "2026-12-01"
 enabled = true
 invocation_logs = true
 persist = true
+
+[[ratelimits]]
+name = "LIMITE_POR_CONTA"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }

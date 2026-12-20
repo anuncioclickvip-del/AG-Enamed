@@ -10,6 +10,10 @@ const MAX_HISTORY = 10;
 const MAX_HISTORY_TEXT = 20000;
 const TIMEOUT_MS = 90000;
 
+const FIREBASE_PROJECT = 'ag-enamed';
+const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+const JWKS_MIN_INTERVAL_MS = 60000;
+
 const MODES = {
   resumido: 'O aluno selecionou o formato "Resumido" para esta resposta.',
   detalhado: 'O aluno selecionou o formato "Detalhado" para esta resposta.',
@@ -82,10 +86,26 @@ export default {
       return json({ error: `A pergunta passou do limite de ${MAX_MESSAGE} caracteres.` }, 400);
     }
 
+    let uid;
+    try {
+      uid = await verificarLogin(body.idToken);
+    } catch (error) {
+      console.error('Chaves do Google indisponíveis', error);
+      return json({ error: 'Não foi possível conferir o seu login agora. Tente novamente em instantes.' }, 503);
+    }
+    if (!uid) {
+      return json({ error: 'Entre com sua conta Google para usar o Tutor. Se já entrou, recarregue a página.' }, 401);
+    }
+
     const instructions = [{ text: SYSTEM_PROMPT }];
     if (Object.hasOwn(MODES, body.mode)) instructions.push({ text: MODES[body.mode] });
 
     try {
+      const { success } = await env.LIMITE_POR_CONTA.limit({ key: uid });
+      if (!success) {
+        return json({ error: 'Você fez muitas perguntas seguidas. Aguarde um minuto e tente de novo.' }, 429);
+      }
+
       const contents = [...parseHistory(body.history), { role: 'user', parts: [{ text: message }] }];
       let usadoWeb = true;
       let response = await callGemini(env, MODEL, {
@@ -139,6 +159,68 @@ export default {
     }
   },
 };
+
+// Confere o ID token do Firebase. Devolve o uid, ou null se o login não for válido.
+// Só lança erro quando as chaves do Google não puderam ser lidas.
+async function verificarLogin(idToken) {
+  if (typeof idToken !== 'string' || idToken.length > 8192) return null;
+  const partes = idToken.split('.');
+  if (partes.length !== 3) return null;
+
+  let header, dados, assinatura;
+  try {
+    header = JSON.parse(new TextDecoder().decode(decodeBase64Url(partes[0])));
+    dados = JSON.parse(new TextDecoder().decode(decodeBase64Url(partes[1])));
+    assinatura = decodeBase64Url(partes[2]);
+  } catch {
+    return null;
+  }
+
+  const agora = Date.now() / 1000;
+  const valido = header?.alg === 'RS256'
+    && typeof header.kid === 'string'
+    && dados?.aud === FIREBASE_PROJECT
+    && dados.iss === `https://securetoken.google.com/${FIREBASE_PROJECT}`
+    && typeof dados.sub === 'string' && dados.sub !== ''
+    && dados.exp > agora
+    && dados.iat <= agora + 60 // tolerância para relógios diferentes
+    && dados.firebase?.sign_in_provider === 'google.com';
+  if (!valido) return null;
+
+  const chave = await buscarChave(header.kid);
+  if (!chave) return null;
+  const confere = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5', chave, assinatura, new TextEncoder().encode(`${partes[0]}.${partes[1]}`),
+  );
+  return confere ? dados.sub : null;
+}
+
+function decodeBase64Url(texto) {
+  const binario = atob(texto.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(binario, (c) => c.charCodeAt(0));
+}
+
+let jwks = { chaves: new Map(), lidoEm: 0, expiraEm: 0 };
+
+async function buscarChave(kid) {
+  const agora = Date.now();
+  const vencido = agora >= jwks.expiraEm;
+  // Chave desconhecida pode ser uma troca recente do Google, mas tokens falsos não devem forçar leituras sem parar.
+  if (vencido || (!jwks.chaves.has(kid) && agora - jwks.lidoEm >= JWKS_MIN_INTERVAL_MS)) {
+    const response = await fetch(JWKS_URL, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error(`JWKS ${response.status}`);
+    const { keys } = await response.json();
+    const chaves = new Map();
+    for (const jwk of keys) {
+      chaves.set(jwk.kid, await crypto.subtle.importKey(
+        'jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify'],
+      ));
+    }
+    const segundos = Number(response.headers.get('Cache-Control')?.match(/max-age=(\d+)/)?.[1] ?? 300);
+    jwks = { chaves, lidoEm: agora, expiraEm: agora + segundos * 1000 };
+  }
+  return jwks.chaves.get(kid);
+}
 
 function callGemini(env, model, payload) {
   return fetch(`${GEMINI_URL}/${model}:generateContent`, {
