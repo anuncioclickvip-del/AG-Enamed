@@ -30,7 +30,7 @@ service cloud.firestore {
     // plano, assinatura e permissões, fica com o admin (ou com o backend, via Admin SDK).
     // Um campo novo gravado pelo app precisa entrar nesta lista.
     function camposDoAluno() {
-      return ['tarefas'];
+      return ['tarefas', 'perfil', 'planejamento', 'metas', 'aceite'];
     }
 
     // Limite de tarefas por aluno, com folga para o limite de índices do Firestore.
@@ -50,6 +50,51 @@ service cloud.firestore {
         && request.resource.data.tarefas.size() < resource.data.tarefas.size();
     }
 
+    function perfilValido(dados) {
+      return !('perfil' in dados)
+        || (dados.perfil.keys().hasOnly(['nome', 'instituicao', 'periodo', 'anoConclusao', 'objetivo', 'horasSemana', 'fezEnamed', 'atualizadoEm'])
+          && textoAte(dados.perfil.nome, 120)
+          && textoAte(dados.perfil.instituicao, 160)
+          && dados.perfil.periodo is int && dados.perfil.periodo >= 1 && dados.perfil.periodo <= 12
+          && dados.perfil.anoConclusao is int && dados.perfil.anoConclusao >= 1950 && dados.perfil.anoConclusao <= 2100
+          && textoAte(dados.perfil.objetivo, 300)
+          && dados.perfil.horasSemana is int && dados.perfil.horasSemana >= 1 && dados.perfil.horasSemana <= 100
+          && dados.perfil.fezEnamed is bool
+          && dados.perfil.atualizadoEm is timestamp);
+    }
+
+    function planejamentoValido(dados) {
+      return !('planejamento' in dados)
+        || (dados.planejamento.keys().hasOnly(['minutosPorDia', 'indisponiveis', 'dataProva', 'atualizadoEm'])
+          && dados.planejamento.minutosPorDia is list && dados.planejamento.minutosPorDia.size() == 7
+          && dados.planejamento.indisponiveis is list && dados.planejamento.indisponiveis.size() <= 100
+          && dados.planejamento.get('dataProva', '2026-01-01').matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && dados.planejamento.atualizadoEm is timestamp);
+    }
+
+    function metasValidas(dados) {
+      return !('metas' in dados)
+        || (dados.metas.keys().hasOnly(['questoesPorDia', 'diasPorSemana'])
+          && dados.metas.questoesPorDia is int && dados.metas.questoesPorDia >= 1 && dados.metas.questoesPorDia <= 200
+          && dados.metas.diasPorSemana is int && dados.metas.diasPorSemana >= 1 && dados.metas.diasPorSemana <= 7);
+    }
+
+    // Versão dos Termos que a pessoa aceitou, com a hora do servidor.
+    function aceiteValido(dados) {
+      return dados.aceite.keys().hasOnly(['termos', 'em'])
+        && dados.aceite.termos.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && dados.aceite.em == request.time;
+    }
+
+    // Excluir dados exige ter entrado com o Google há menos de 10 minutos.
+    function loginRecente() {
+      return request.time.toMillis() / 1000 - request.auth.token.auth_time < 600;
+    }
+
+    function textoAte(texto, maximo) {
+      return texto is string && texto.size() > 0 && texto.size() <= maximo;
+    }
+
     function camposAlterados() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
@@ -61,15 +106,37 @@ service cloud.firestore {
 
       allow create: if isOwner(userId)
         && request.resource.data.keys().hasOnly(camposDoAluno())
-        && tarefasNoLimite(request.resource.data);
+        && tarefasNoLimite(request.resource.data)
+        && perfilValido(request.resource.data)
+        && planejamentoValido(request.resource.data)
+        && metasValidas(request.resource.data)
+        && (!('aceite' in request.resource.data) || aceiteValido(request.resource.data));
 
       allow update: if isOwner(userId)
         && camposAlterados().hasOnly(camposDoAluno())
-        && (tarefasNoLimite(request.resource.data) || diminuiuTarefas());
+        && (tarefasNoLimite(request.resource.data) || diminuiuTarefas())
+        && (!camposAlterados().hasAny(['perfil']) || perfilValido(request.resource.data))
+        && (!camposAlterados().hasAny(['planejamento']) || planejamentoValido(request.resource.data))
+        && (!camposAlterados().hasAny(['metas']) || metasValidas(request.resource.data))
+        && (!camposAlterados().hasAny(['aceite']) || aceiteValido(request.resource.data));
+
+      allow delete: if isOwner(userId) && loginRecente();
+
+      // Resumo de cada dia de estudo, base das metas e conquistas.
+      match /dias/{dia} {
+        allow read: if isOwner(userId);
+        allow delete: if isOwner(userId) && loginRecente();
+        allow create, update: if isOwner(userId)
+          && dia.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && request.resource.data.keys().hasOnly(['questoes', 'acertos', 'segundos', 'tarefas'])
+          && contador('questoes', 2000) && contador('acertos', 2000)
+          && contador('segundos', 86400) && contador('tarefas', 2000);
+      }
 
       // Situação de cada questão para o aluno. `respondida` libera o gabarito.
       match /questoes/{questaoId} {
         allow read: if isOwner(userId);
+        allow delete: if isOwner(userId) && loginRecente();
         allow create, update: if isOwner(userId)
           && request.resource.data.keys().hasOnly(['respondida', 'favorita', 'cadernoDeErros'])
           && request.resource.data.get('respondida', false) is bool
@@ -80,15 +147,18 @@ service cloud.firestore {
       // Histórico do treino: a resposta não muda depois de gravada.
       match /tentativas/{tentativaId} {
         allow read: if isOwner(userId);
+        allow delete: if isOwner(userId) && loginRecente();
         allow create: if isOwner(userId)
-          && request.resource.data.keys().hasOnly(['questaoId', 'resposta', 'segundos', 'em'])
-          && request.resource.data.keys().hasAll(['questaoId', 'resposta', 'segundos', 'em'])
+          && request.resource.data.keys().hasOnly(['questaoId', 'area', 'competencia', 'resposta', 'segundos', 'em'])
+          && request.resource.data.keys().hasAll(['questaoId', 'area', 'competencia', 'resposta', 'segundos', 'em'])
           && request.resource.data.questaoId is string
           && request.resource.data.resposta in ['A', 'B', 'C', 'D']
           && request.resource.data.segundos is int
           && request.resource.data.segundos >= 0 && request.resource.data.segundos <= 86400
           && request.resource.data.em == request.time
-          && conteudo('questoes', request.resource.data.questaoId).status == 'revisada';
+          && conteudo('questoes', request.resource.data.questaoId).status == 'revisada'
+          && request.resource.data.area == conteudo('questoes', request.resource.data.questaoId).area
+          && request.resource.data.competencia == conteudo('questoes', request.resource.data.questaoId).competencia;
         // Única mudança aceita: registrar o resultado, conferido com o gabarito.
         allow update: if isOwner(userId)
           && !('acertou' in resource.data)
@@ -97,9 +167,25 @@ service cloud.firestore {
             == (resource.data.resposta == conteudo('gabaritos', resource.data.questaoId).correta);
       }
 
+      // Agenda de cada flashcard, calculada por public/revisao.js.
+      match /revisoes/{cartaoId} {
+        allow read: if isOwner(userId);
+        allow delete: if isOwner(userId) && loginRecente();
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['intervalo', 'facilidade', 'repeticoes', 'proximaEm', 'em'])
+          && request.resource.data.intervalo is int
+          && request.resource.data.intervalo >= 1 && request.resource.data.intervalo <= 365
+          && request.resource.data.facilidade is number
+          && request.resource.data.repeticoes is int && request.resource.data.repeticoes >= 0
+          && request.resource.data.proximaEm.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && request.resource.data.em == request.time
+          && conteudo('flashcards', cartaoId).status in ['revisada', 'retirada'];
+      }
+
       // Simulado ou diagnóstico em andamento ou entregue. O id é {simuladoId}_{n}.
       match /sessoes/{sessaoId} {
         allow read: if isOwner(userId);
+        allow delete: if isOwner(userId) && loginRecente();
         allow create: if isOwner(userId)
           && sessaoNova(request.resource.data, sessaoId);
         allow update: if isOwner(userId)
@@ -107,8 +193,13 @@ service cloud.firestore {
       }
     }
 
+    function contador(campo, maximo) {
+      return request.resource.data.get(campo, 0) is int
+        && request.resource.data.get(campo, 0) >= 0 && request.resource.data.get(campo, 0) <= maximo;
+    }
+
     function sessaoNova(s, sessaoId) {
-      return s.keys().hasOnly(['simuladoId', 'n', 'tipo', 'versao', 'iniciadaEm', 'respostas', 'tempos', 'estado'])
+      return s.keys().hasOnly(['simuladoId', 'n', 'tipo', 'versao', 'duracaoMin', 'iniciadaEm', 'respostas', 'tempos', 'estado'])
         && s.simuladoId is string
         && s.n is int && s.n >= 1
         && sessaoId == s.simuladoId + '_' + string(s.n)
@@ -118,11 +209,18 @@ service cloud.firestore {
         && s.estado == 'andamento'
         && conteudo('simulados', s.simuladoId).status == 'publicado'
         && s.tipo == conteudo('simulados', s.simuladoId).tipo
-        && s.versao == conteudo('simulados', s.simuladoId).versao;
+        && s.versao == conteudo('simulados', s.simuladoId).versao
+        && s.duracaoMin == conteudo('simulados', s.simuladoId).duracaoMin;
+    }
+
+    // Um minuto de folga para a última gravação. Depois do prazo, só dá para entregar.
+    function noPrazo() {
+      return request.time < resource.data.iniciadaEm + duration.value(resource.data.duracaoMin + 1, 'm');
     }
 
     function respondendo() {
       return resource.data.estado == 'andamento'
+        && (noPrazo() || camposAlterados().hasOnly(['estado', 'entregueEm']))
         && camposAlterados().hasOnly(['respostas', 'tempos', 'estado', 'entregueEm'])
         && request.resource.data.respostas is map && request.resource.data.respostas.size() <= 200
         && request.resource.data.tempos is map && request.resource.data.tempos.size() <= 200
@@ -138,7 +236,30 @@ service cloud.firestore {
         && request.resource.data.relatorio is map;
     }
 
-    /* ---------- Conteúdo: só o admin grava ---------- */
+    /* ---------- Equipe editorial ---------- */
+
+    // Papéis: 'editor' escreve questões; 'revisor' aprova. Só o admin define quem é da equipe.
+    function daEquipe() {
+      return exists(/databases/$(database)/documents/equipe/$(request.auth.uid));
+    }
+
+    function temPapel(papel) {
+      return daEquipe() && papel in conteudo('equipe', request.auth.uid).papeis;
+    }
+
+    match /equipe/{membroId} {
+      allow read: if isAdmin();
+      allow get: if isOwner(membroId);
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['nome', 'papeis'])
+        && textoAte(request.resource.data.nome, 120)
+        && request.resource.data.papeis is list
+        && request.resource.data.papeis.size() > 0
+        && request.resource.data.papeis.hasOnly(['editor', 'revisor']);
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- Conteúdo: equipe e admin ---------- */
 
     // Conteúdo publicado não muda: a correção entra com outro id e a versão antiga é retirada.
     function soRetirando(publicado, retirado) {
@@ -147,32 +268,128 @@ service cloud.firestore {
         && camposAlterados().hasOnly(['status']);
     }
 
-    function questaoValida(q) {
-      return q.status == 'rascunho'
-        || (q.status == 'revisada'
-          && q.revisor is string && q.revisor.size() > 0
-          && q.licenca is string && q.licenca.size() > 0
-          && q.revisadaEm is timestamp);
+    function camposDoEditor() {
+      return ['status', 'matriz', 'area', 'competencia', 'contexto', 'assunto', 'enunciado', 'alternativas', 'origem', 'licenca'];
+    }
+
+    // Mesmas chaves de public/matriz.js; os testes conferem se as duas listas batem.
+    function areasDaMatriz() {
+      return ['clinica-medica', 'cirurgia-geral', 'ginecologia-obstetricia', 'pediatria',
+        'medicina-familia-comunidade', 'saude-mental', 'saude-coletiva'];
+    }
+
+    function questaoCompleta(q) {
+      return q.matriz == 'inep-478-2025'
+        && q.area in areasDaMatriz()
+        && q.competencia in ['equidade', 'diagnostico', 'exames', 'terapeutica', 'urgencias', 'intervencao-coletiva',
+          'educacao-promocao', 'politicas-sus', 'registro', 'etica', 'evidencias', 'tecnologias']
+        && textoAte(q.enunciado, 10000)
+        && quatroTextos(q.alternativas)
+        && textoAte(q.origem, 500)
+        && textoAte(q.licenca, 500);
+    }
+
+    function gabaritoCompleto(g) {
+      return g.correta in ['A', 'B', 'C', 'D']
+        && quatroTextos(g.explicacoes)
+        && g.referencias is list && g.referencias.size() > 0;
+    }
+
+    function quatroTextos(m) {
+      return m.keys().hasOnly(['A', 'B', 'C', 'D'])
+        && textoAte(m.A, 5000) && textoAte(m.B, 5000) && textoAte(m.C, 5000) && textoAte(m.D, 5000);
+    }
+
+    // Como fica depois da gravação, para questão e gabarito poderem ir juntos.
+    function depois(colecao, id) {
+      return getAfter(/databases/$(database)/documents/$(colecao)/$(id)).data;
+    }
+
+    // Só o autor muda o rascunho. Para enviar à revisão, precisa estar completo.
+    function escrevendo(questaoId) {
+      return resource.data.status == 'rascunho'
+        && resource.data.autorUid == request.auth.uid
+        && (isAdmin() || temPapel('editor'))
+        && camposAlterados().hasOnly(camposDoEditor())
+        && (request.resource.data.status == 'rascunho'
+          || (request.resource.data.status == 'em_revisao'
+            && questaoCompleta(request.resource.data)
+            && gabaritoCompleto(depois('gabaritos', questaoId))));
+    }
+
+    // Ninguém aprova a própria questão. O revisor aprova ou devolve com um parecer.
+    function revisando() {
+      return resource.data.status == 'em_revisao'
+        && resource.data.autorUid != request.auth.uid
+        && temPapel('revisor')
+        && ((request.resource.data.status == 'revisada'
+            && camposAlterados().hasOnly(['status', 'revisor', 'revisorUid', 'revisadaEm'])
+            && request.resource.data.revisor == conteudo('equipe', request.auth.uid).nome
+            && request.resource.data.revisorUid == request.auth.uid
+            && request.resource.data.revisadaEm == request.time)
+          || (request.resource.data.status == 'rascunho'
+            && camposAlterados().hasOnly(['status', 'parecer'])
+            && textoAte(request.resource.data.parecer, 2000)));
     }
 
     match /questoes/{questaoId} {
-      allow read: if isAdmin();
       // Retirada abre só pelo id, para o histórico de quem já respondeu.
-      allow get: if request.auth != null && resource.data.status in ['revisada', 'retirada'];
-      allow list: if request.auth != null && resource.data.status == 'revisada';
+      allow get: if request.auth != null
+        && (resource.data.status in ['revisada', 'retirada'] || isAdmin() || daEquipe());
+      allow list: if request.auth != null
+        && (resource.data.status == 'revisada' || isAdmin() || daEquipe());
 
-      allow create: if isAdmin() && request.resource.data.status == 'rascunho';
-      allow update: if isAdmin()
-        && ((resource.data.status == 'rascunho' && questaoValida(request.resource.data))
-          || soRetirando('revisada', 'retirada'));
-      allow delete: if isAdmin() && resource.data.status == 'rascunho';
+      allow create: if (isAdmin() || temPapel('editor'))
+        && request.resource.data.status == 'rascunho'
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(camposDoEditor().concat(['autorUid', 'criadaEm']))
+        && request.resource.data.criadaEm == request.time;
+      allow update: if escrevendo(questaoId) || revisando()
+        || ((isAdmin() || temPapel('revisor')) && soRetirando('revisada', 'retirada'));
+      allow delete: if resource.data.status == 'rascunho'
+        && (isAdmin() || (temPapel('editor') && resource.data.autorUid == request.auth.uid));
+    }
+
+    // Mesmo fluxo das questões: rascunho, em_revisao, revisada, retirada.
+    function camposDoCartao() {
+      return ['status', 'matriz', 'area', 'assunto', 'frente', 'verso', 'referencias', 'licenca'];
+    }
+
+    function cartaoCompleto(c) {
+      return c.area in areasDaMatriz()
+        && textoAte(c.frente, 1000) && textoAte(c.verso, 3000) && textoAte(c.licenca, 500)
+        && c.referencias is list && c.referencias.size() > 0;
+    }
+
+    match /flashcards/{cartaoId} {
+      allow get: if request.auth != null
+        && (resource.data.status in ['revisada', 'retirada'] || isAdmin() || daEquipe());
+      allow list: if request.auth != null
+        && (resource.data.status == 'revisada' || isAdmin() || daEquipe());
+      allow create: if (isAdmin() || temPapel('editor'))
+        && request.resource.data.status == 'rascunho'
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(camposDoCartao().concat(['autorUid', 'criadaEm']))
+        && request.resource.data.criadaEm == request.time;
+      allow update: if revisando()
+        || (resource.data.status == 'rascunho'
+          && resource.data.autorUid == request.auth.uid
+          && (isAdmin() || temPapel('editor'))
+          && camposAlterados().hasOnly(camposDoCartao())
+          && (request.resource.data.status == 'rascunho'
+            || (request.resource.data.status == 'em_revisao' && cartaoCompleto(request.resource.data))))
+        || ((isAdmin() || temPapel('revisor')) && soRetirando('revisada', 'retirada'));
+      allow delete: if resource.data.status == 'rascunho'
+        && (isAdmin() || (temPapel('editor') && resource.data.autorUid == request.auth.uid));
     }
 
     match /gabaritos/{questaoId} {
-      allow read: if isAdmin();
+      allow read: if isAdmin() || daEquipe();
       allow get: if request.auth != null
         && meu('questoes', questaoId).respondida == true;
-      allow write: if isAdmin() && conteudo('questoes', questaoId).status == 'rascunho';
+      allow write: if (isAdmin() || temPapel('editor'))
+        && depois('questoes', questaoId).status == 'rascunho'
+        && depois('questoes', questaoId).autorUid == request.auth.uid;
     }
 
     match /simulados/{simuladoId} {
@@ -184,7 +401,9 @@ service cloud.firestore {
       allow update: if isAdmin()
         && ((resource.data.status == 'rascunho'
             && request.resource.data.status in ['rascunho', 'publicado']
-            && request.resource.data.tipo in ['simulado', 'diagnostico'])
+            && request.resource.data.tipo in ['simulado', 'diagnostico']
+            && request.resource.data.duracaoMin is int
+            && request.resource.data.duracaoMin >= 1 && request.resource.data.duracaoMin <= 600)
           || soRetirando('publicado', 'retirado'));
       allow delete: if isAdmin() && resource.data.status == 'rascunho';
 
@@ -196,6 +415,14 @@ service cloud.firestore {
           && meu('sessoes', simuladoId + '_1').estado == 'entregue';
         allow write: if isAdmin() && conteudo('simulados', simuladoId).status == 'rascunho';
       }
+    }
+
+    /* ---------- Assinatura: só leitura pelo app ---------- */
+
+    // Gravada apenas pelo serviço de pagamento (Admin SDK). Nem o admin altera pelo app.
+    match /assinaturas/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
     }
 
     // O que não foi liberado acima fica bloqueado para todos, inclusive para o admin.

@@ -1,4 +1,6 @@
 // Testa firestore.rules no emulador. Só fala com localhost, nunca com o Firestore real.
+import { MATRIZ } from '../public/matriz.js';
+
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
 if (!HOST) throw new Error('Rode pelo "firebase emulators:exec".');
 const BASE = `http://${HOST}/v1/projects/demo-ag-enamed/databases/(default)/documents`;
@@ -10,7 +12,8 @@ const login = (uid, extra = {}) => `${b64({ alg: 'none' })}.${b64({
   sub: uid, user_id: uid, aud: 'demo-ag-enamed', iss: 'https://securetoken.google.com/demo-ag-enamed',
   iat: 1, exp: 9999999999, ...extra,
 })}.`;
-const ANA = login('ana');
+const AGORA = Math.floor(Date.now() / 1000);
+const ANA = login('ana', { auth_time: AGORA - 3600 });
 const BIA = login('bia');
 const ADMIN = login('adm', { email: 'anuncioclickvip@gmail.com', email_verified: true });
 const ADMIN_FALSO = login('x', { email: 'anuncioclickvip@gmail.com', email_verified: false });
@@ -19,6 +22,8 @@ const valor = (v) => {
   if (typeof v === 'string') return { stringValue: v };
   if (typeof v === 'number') return { integerValue: String(v) };
   if (typeof v === 'boolean') return { booleanValue: v };
+  if (v instanceof Date) return { timestampValue: v.toISOString() };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(valor) } };
   return { mapValue: { fields: campos(v) } };
 };
 const campos = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, valor(v)]));
@@ -106,19 +111,82 @@ await conferir('outro e-mail verificado não é admin', false, gravar(
   login('w', { email: 'outra@example.com', email_verified: true }), 'ana', { premium: true }, ['premium']));
 await conferir('admin gravar em coleção não prevista', false, gravarEm(ADMIN, 'outra/x', { a: 1 }));
 
+// Perfil acadêmico.
+const perfil = { nome: 'Ana', instituicao: 'UF', periodo: 9, anoConclusao: 2027, objetivo: 'Revisar', horasSemana: 12, fezEnamed: false };
+const gravarPerfil = (token, uid, dados) => gravarEm(token, `users/${uid}`, { perfil: dados }, ['perfil'], ['perfil.atualizadoEm']);
+await conferir('salvar o próprio perfil', true, gravarPerfil(ANA, 'ana', perfil));
+await conferir('criar a conta pelo perfil', true, gravarPerfil(login('nova'), 'nova', perfil));
+await conferir('tarefa depois do perfil', true, gravar(ANA, 'ana', { tarefas: { p: tarefa } }, ['tarefas.p']));
+await conferir('perfil de outro aluno', false, gravarPerfil(BIA, 'ana', perfil));
+await conferir('perfil com período 99', false, gravarPerfil(ANA, 'ana', { ...perfil, periodo: 99 }));
+await conferir('perfil com campo extra', false, gravarPerfil(ANA, 'ana', { ...perfil, papel: 'revisor' }));
+
+// Equipe editorial.
+const EDITOR = login('edi');
+const REVISOR = login('rev');
+const DUPLO = login('duplo');
+await conferir('aluno entrar na equipe', false, gravarEm(ANA, 'equipe/ana', { nome: 'Ana', papeis: ['revisor'] }));
+await conferir('admin cadastrar editor', true, gravarEm(ADMIN, 'equipe/edi', { nome: 'Edi', papeis: ['editor'] }));
+await conferir('admin cadastrar revisor', true, gravarEm(ADMIN, 'equipe/rev', { nome: 'Dra. Teste', papeis: ['revisor'] }));
+await conferir('admin cadastrar com dois papéis', true, gravarEm(ADMIN, 'equipe/duplo', { nome: 'Duplo', papeis: ['editor', 'revisor'] }));
+await conferir('papel inventado', false, gravarEm(ADMIN, 'equipe/x', { nome: 'X', papeis: ['dono'] }));
+await conferir('editor mudar o próprio papel', false, gravarEm(EDITOR, 'equipe/edi', { nome: 'Edi', papeis: ['revisor'] }));
+await conferir('membro ler o próprio papel', true, lerEm(EDITOR, 'equipe/edi'));
+await conferir('aluno ler a equipe', false, lerEm(ANA, 'equipe/edi'));
+
 // Publicação de questões.
-const questao = { area: 'pediatria', enunciado: '...', status: 'rascunho' };
-const revisao = { status: 'revisada', revisor: 'Dra. Teste', licenca: 'autoral' };
-const CAMPOS_REVISAO = ['status', 'revisor', 'licenca'];
-await conferir('aluno criar questão', false, gravarEm(ANA, 'questoes/q1', questao));
-await conferir('admin criar rascunho', true, gravarEm(ADMIN, 'questoes/q1', questao));
-await conferir('admin criar questão já revisada', false, gravarEm(ADMIN, 'questoes/q9', { ...questao, ...revisao }, undefined, ['revisadaEm']));
-await conferir('admin gravar gabarito do rascunho', true, gravarEm(ADMIN, 'gabaritos/q1', { correta: 'B' }));
+const quatro = { A: 'a', B: 'b', C: 'c', D: 'd' };
+const questao = {
+  status: 'rascunho', autorUid: 'edi', matriz: MATRIZ.id, area: 'pediatria', competencia: 'diagnostico',
+  enunciado: '...', alternativas: quatro, origem: 'autoral', licenca: 'autoral',
+};
+const gabarito = { correta: 'B', explicacoes: quatro, referencias: ['Ref'] };
+const criar = (token, id, dados = questao) => gravarEm(token, `questoes/${id}`, dados, undefined, ['criadaEm']);
+const enviar = (token, id) => gravarEm(token, `questoes/${id}`, { status: 'em_revisao' }, ['status']);
+const aprovar = (token, id, uid, revisor) => gravarEm(token, `questoes/${id}`,
+  { status: 'revisada', revisor, revisorUid: uid }, ['status', 'revisor', 'revisorUid'], ['revisadaEm']);
+await conferir('aluno criar questão', false, criar(ANA, 'q1', { ...questao, autorUid: 'ana' }));
+await conferir('revisor criar questão', false, criar(REVISOR, 'q1', { ...questao, autorUid: 'rev' }));
+await conferir('criar em nome de outro', false, criar(EDITOR, 'q1', { ...questao, autorUid: 'rev' }));
+await conferir('criar questão já revisada', false, criar(EDITOR, 'q9', { ...questao, status: 'revisada' }));
+await conferir('editor criar rascunho', true, criar(EDITOR, 'q1'));
+await conferir('enviar sem gabarito', false, enviar(EDITOR, 'q1'));
+await conferir('outro editor gravar o gabarito', false, gravarEm(DUPLO, 'gabaritos/q1', gabarito));
+await conferir('gravar gabarito incompleto no rascunho', true, gravarEm(EDITOR, 'gabaritos/q1', { correta: 'B' }));
+await conferir('enviar sem explicações', false, enviar(EDITOR, 'q1'));
+await conferir('gravar gabarito completo', true, gravarEm(EDITOR, 'gabaritos/q1', gabarito));
 await conferir('aluno ler rascunho', false, lerEm(ANA, 'questoes/q1'));
-await conferir('publicar sem revisor', false, gravarEm(ADMIN, 'questoes/q1', { status: 'revisada', licenca: 'autoral' }, ['status', 'licenca'], ['revisadaEm']));
-await conferir('publicar com revisor, licença e data', true, gravarEm(ADMIN, 'questoes/q1', revisao, CAMPOS_REVISAO, ['revisadaEm']));
-await conferir('mudar questão publicada', false, gravarEm(ADMIN, 'questoes/q1', { enunciado: 'outro' }, ['enunciado']));
-await conferir('mudar gabarito publicado', false, gravarEm(ADMIN, 'gabaritos/q1', { correta: 'C' }));
+await conferir('equipe ler rascunho', true, lerEm(REVISOR, 'questoes/q1'));
+await conferir('equipe listar rascunhos', true, listar(REVISOR, 'questoes', 'rascunho'));
+await conferir('aluno listar rascunhos', false, listar(ANA, 'questoes', 'rascunho'));
+await conferir('outro editor mudar o rascunho', false, gravarEm(DUPLO, 'questoes/q1', { enunciado: 'x' }, ['enunciado']));
+await conferir('revisor aprovar sem envio', false, aprovar(REVISOR, 'q1', 'rev', 'Dra. Teste'));
+await conferir('editor publicar direto', false, aprovar(EDITOR, 'q1', 'edi', 'Edi'));
+await conferir('enviar para revisão', true, enviar(EDITOR, 'q1'));
+await conferir('mudar questão em revisão', false, gravarEm(EDITOR, 'questoes/q1', { enunciado: 'x' }, ['enunciado']));
+await conferir('mudar gabarito em revisão', false, gravarEm(EDITOR, 'gabaritos/q1', { ...gabarito, correta: 'C' }));
+await conferir('admin sem papel de revisor aprovar', false, aprovar(ADMIN, 'q1', 'adm', 'Admin'));
+await conferir('devolver sem parecer', false, gravarEm(REVISOR, 'questoes/q1', { status: 'rascunho' }, ['status']));
+await conferir('devolver com parecer', true, gravarEm(REVISOR, 'questoes/q1', { status: 'rascunho', parecer: 'Rever' }, ['status', 'parecer']));
+await conferir('corrigir e reenviar', true, enviar(EDITOR, 'q1'));
+await conferir('aprovar com nome de outro', false, aprovar(REVISOR, 'q1', 'rev', 'Outra pessoa'));
+await conferir('aprovar mudando o enunciado', false, gravarEm(REVISOR, 'questoes/q1',
+  { status: 'revisada', revisor: 'Dra. Teste', revisorUid: 'rev', enunciado: 'x' }, ['status', 'revisor', 'revisorUid', 'enunciado'], ['revisadaEm']));
+await conferir('revisor aprovar', true, aprovar(REVISOR, 'q1', 'rev', 'Dra. Teste'));
+await conferir('criar com dois papéis', true, criar(DUPLO, 'q2', { ...questao, autorUid: 'duplo' }));
+await conferir('gabarito da q2', true, gravarEm(DUPLO, 'gabaritos/q2', gabarito));
+await conferir('enviar a q2', true, enviar(DUPLO, 'q2'));
+await conferir('aprovar a própria questão', false, aprovar(DUPLO, 'q2', 'duplo', 'Duplo'));
+await conferir('área fora da matriz', false, gravarEm('owner', 'questoes/q3', { ...questao, area: 'urgencia' })
+  .then(() => gravarEm('owner', 'gabaritos/q3', gabarito)).then(() => enviar(EDITOR, 'q3')));
+for (const [campo, chaves] of [['area', MATRIZ.areas], ['competencia', MATRIZ.competencias]]) {
+  for (const chave of Object.keys(chaves)) {
+    await gravarEm('owner', 'questoes/q3', { ...questao, [campo]: chave });
+    await conferir(`${campo} ${chave}`, true, enviar(EDITOR, 'q3'));
+  }
+}
+await conferir('mudar questão publicada', false, gravarEm(EDITOR, 'questoes/q1', { enunciado: 'outro' }, ['enunciado']));
+await conferir('mudar gabarito publicado', false, gravarEm(EDITOR, 'gabaritos/q1', { ...gabarito, correta: 'C' }));
 await conferir('aluno ler questão revisada', true, lerEm(ANA, 'questoes/q1'));
 await conferir('sem login ler questão', false, lerEm(null, 'questoes/q1'));
 await conferir('aluno listar revisadas', true, listar(ANA, 'questoes', 'revisada'));
@@ -126,12 +194,13 @@ await conferir('aluno listar sem filtrar', false, listar(ANA, 'questoes'));
 
 // Treino.
 const T1 = 'users/ana/tentativas/t1';
-const tentativa = { questaoId: 'q1', resposta: 'B', segundos: 40 };
+const tentativa = { questaoId: 'q1', area: 'pediatria', competencia: 'diagnostico', resposta: 'B', segundos: 40 };
 await conferir('ler gabarito antes de responder', false, lerEm(ANA, 'gabaritos/q1'));
 await conferir('favoritar sem responder', true, gravarEm(ANA, 'users/ana/questoes/q1', { favorita: true }, ['favorita']));
 await conferir('favorita não libera gabarito', false, lerEm(ANA, 'gabaritos/q1'));
 await conferir('gravar tentativa', true, gravarEm(ANA, T1, tentativa, undefined, ['em']));
 await conferir('tentativa com alternativa E', false, gravarEm(ANA, 'users/ana/tentativas/t2', { ...tentativa, resposta: 'E' }, undefined, ['em']));
+await conferir('tentativa com área trocada', false, gravarEm(ANA, 'users/ana/tentativas/t2', { ...tentativa, area: 'saude-mental' }, undefined, ['em']));
 await conferir('tentativa com data inventada', false, gravarEm(ANA, 'users/ana/tentativas/t2', { ...tentativa, em: 1 }));
 await conferir('tentativa já com resultado', false, gravarEm(ANA, 'users/ana/tentativas/t2', { ...tentativa, acertou: true }, undefined, ['em']));
 await conferir('marcar como respondida', true, gravarEm(ANA, 'users/ana/questoes/q1', { respondida: true }, ['respondida']));
@@ -144,7 +213,7 @@ await conferir('registrar resultado certo', true, gravarEm(ANA, T1, { acertou: t
 // Simulado.
 const simulado = { tipo: 'simulado', versao: 1, duracaoMin: 300, total: 100, status: 'rascunho' };
 const S1 = 'users/ana/sessoes/s1_1';
-const sessao = { simuladoId: 's1', n: 1, tipo: 'simulado', versao: 1, respostas: {}, tempos: {}, estado: 'andamento' };
+const sessao = { simuladoId: 's1', n: 1, duracaoMin: 300, tipo: 'simulado', versao: 1, respostas: {}, tempos: {}, estado: 'andamento' };
 const iniciar = (dados, caminho = S1) => gravarEm(ANA, caminho, dados, undefined, ['iniciadaEm']);
 await conferir('admin criar simulado', true, gravarEm(ADMIN, 'simulados/s1', simulado));
 await conferir('admin gravar caderno', true, gravarEm(ADMIN, 'simulados/s1/conteudo/caderno', { q: 'x' }));
@@ -156,6 +225,7 @@ await conferir('mudar caderno publicado', false, gravarEm(ADMIN, 'simulados/s1/c
 await conferir('aluno listar publicados', true, listar(ANA, 'simulados', 'publicado'));
 await conferir('aluno ler caderno publicado', true, lerEm(ANA, 'simulados/s1/conteudo/caderno'));
 await conferir('iniciar já entregue', false, iniciar({ ...sessao, estado: 'entregue' }));
+await conferir('iniciar com mais tempo', false, iniciar({ ...sessao, duracaoMin: 600 }));
 await conferir('iniciar com id trocado', false, iniciar(sessao, 'users/ana/sessoes/s1_2'));
 await conferir('iniciar simulado', true, iniciar(sessao));
 await conferir('responder', true, gravarEm(ANA, S1, { respostas: { 1: 'B' }, tempos: { 1: 50 } }, ['respostas', 'tempos']));
@@ -169,6 +239,64 @@ await conferir('mudar resposta depois da entrega', false, gravarEm(ANA, S1, { re
 await conferir('gravar relatório', true, gravarEm(ANA, S1, { relatorio: { acertos: 1 } }, ['relatorio']));
 await conferir('trocar relatório', false, gravarEm(ANA, S1, { relatorio: { acertos: 100 } }, ['relatorio']));
 
+// Prazo do simulado.
+const S2 = 'users/ana/sessoes/s1_2';
+const horas = (h) => new Date(Date.now() - h * 3600000);
+await gravarEm('owner', S2, { ...sessao, n: 2, iniciadaEm: horas(4) });
+await conferir('responder dentro do prazo', true, gravarEm(ANA, S2, { respostas: { 1: 'A' } }, ['respostas']));
+await gravarEm('owner', S2, { ...sessao, n: 2, iniciadaEm: horas(6) });
+await conferir('responder depois do prazo', false, gravarEm(ANA, S2, { respostas: { 1: 'B' } }, ['respostas']));
+await conferir('entregar mudando resposta depois do prazo', false, gravarEm(ANA, S2, { respostas: { 1: 'B' }, estado: 'entregue' }, ['respostas', 'estado'], ['entregueEm']));
+await conferir('entregar depois do prazo', true, gravarEm(ANA, S2, { estado: 'entregue' }, ['estado'], ['entregueEm']));
+
+// Planejamento.
+const planejamento = { minutosPorDia: [0, 60, 60, 60, 60, 60, 30], indisponiveis: ['2026-12-25'], dataProva: '2027-09-12' };
+const planejar = (token, dados) => gravarEm(token, 'users/ana', { planejamento: dados }, ['planejamento'], ['planejamento.atualizadoEm']);
+await conferir('salvar planejamento', true, planejar(ANA, planejamento));
+await conferir('planejamento de outro aluno', false, planejar(BIA, planejamento));
+await conferir('planejamento com 6 dias', false, planejar(ANA, { ...planejamento, minutosPorDia: [1, 1, 1, 1, 1, 1] }));
+await conferir('tarefa automática', true, gravar(ANA, 'ana', { tarefas: { au: { ...tarefa, origem: 'auto', area: 'pediatria', motivo: 'x' } } }, ['tarefas.au']));
+
+// Flashcards.
+const cartao = { status: 'rascunho', autorUid: 'edi', area: 'pediatria', frente: 'f', verso: 'v', licenca: 'autoral', referencias: ['Ref'] };
+const F1 = 'flashcards/f1';
+const aprovarCartao = (token, uid, revisor) => gravarEm(token, F1, { status: 'revisada', revisor, revisorUid: uid }, ['status', 'revisor', 'revisorUid'], ['revisadaEm']);
+const revisao = { intervalo: 1, facilidade: 2, repeticoes: 1, proximaEm: '2026-12-22' };
+const revisar = (token, dados = revisao) => gravarEm(token, 'users/ana/revisoes/f1', dados, undefined, ['em']);
+await conferir('aluno criar flashcard', false, gravarEm(ANA, F1, { ...cartao, autorUid: 'ana' }, undefined, ['criadaEm']));
+await conferir('editor criar flashcard', true, gravarEm(EDITOR, F1, cartao, undefined, ['criadaEm']));
+await conferir('aluno ler flashcard em rascunho', false, lerEm(ANA, F1));
+await conferir('agendar flashcard em rascunho', false, revisar(ANA));
+await conferir('enviar flashcard', true, gravarEm(EDITOR, F1, { status: 'em_revisao' }, ['status']));
+await conferir('editor aprovar o próprio flashcard', false, aprovarCartao(EDITOR, 'edi', 'Edi'));
+await conferir('revisor aprovar flashcard', true, aprovarCartao(REVISOR, 'rev', 'Dra. Teste'));
+await conferir('aluno ler flashcard', true, lerEm(ANA, F1));
+await conferir('agendar revisão', true, revisar(ANA));
+await conferir('agenda de outro aluno', false, revisar(BIA));
+await conferir('outro aluno ler a agenda', false, lerEm(BIA, 'users/ana/revisoes/f1'));
+await conferir('intervalo de 9999 dias', false, revisar(ANA, { ...revisao, intervalo: 9999 }));
+
+// Metas, dias e aceite dos Termos.
+const aceitar = (dados, instante = ['aceite.em']) => gravarEm(ANA, 'users/ana', { aceite: dados }, ['aceite'], instante);
+await conferir('salvar metas', true, gravar(ANA, 'ana', { metas: { questoesPorDia: 20, diasPorSemana: 5 } }, ['metas']));
+await conferir('meta de 8 dias por semana', false, gravar(ANA, 'ana', { metas: { questoesPorDia: 20, diasPorSemana: 8 } }, ['metas']));
+await conferir('aceitar os Termos', true, aceitar({ termos: '2026-12-20' }));
+await conferir('aceite com data inventada', false, aceitar({ termos: '2026-12-20', em: horas(48) }, []));
+await conferir('tarefa depois do aceite', true, gravar(ANA, 'ana', { tarefas: { z: tarefa } }, ['tarefas.z']));
+const DIA = 'users/ana/dias/2026-12-20';
+await conferir('gravar o dia', true, gravarEm(ANA, DIA, { questoes: 3, acertos: 2, segundos: 90 }));
+await conferir('dia com valor negativo', false, gravarEm(ANA, DIA, { questoes: -1 }));
+await conferir('dia de outro aluno', false, gravarEm(BIA, DIA, { questoes: 3 }));
+
+// Assinatura.
+await gravarEm('owner', 'assinaturas/ana', { status: 'ativa', plano: 'mensal', validaAte: horas(-24) });
+await conferir('ler a própria assinatura', true, lerEm(ANA, 'assinaturas/ana'));
+await conferir('ler assinatura de outro', false, lerEm(BIA, 'assinaturas/ana'));
+await conferir('aluno criar assinatura', false, gravarEm(BIA, 'assinaturas/bia', { status: 'ativa' }));
+await conferir('aluno estender assinatura', false, gravarEm(ANA, 'assinaturas/ana', { validaAte: horas(-9999) }, ['validaAte']));
+await conferir('admin mudar assinatura pelo app', false, gravarEm(ADMIN, 'assinaturas/ana', { status: 'expirada' }, ['status']));
+await conferir('aluno apagar assinatura', false, apagarEm(ANA, 'assinaturas/ana'));
+
 // Isolamento por uid e retirada.
 for (const [nome, caminho] of [['tentativa', T1], ['sessão', S1], ['favorito', 'users/ana/questoes/q1']]) {
   await conferir(`dono ler ${nome}`, true, lerEm(ANA, caminho));
@@ -180,6 +308,16 @@ await conferir('admin apagar questão publicada', false, apagarEm(ADMIN, 'questo
 await conferir('admin retirar questão', true, gravarEm(ADMIN, 'questoes/q1', { status: 'retirada' }, ['status']));
 await conferir('abrir questão retirada pelo histórico', true, lerEm(ANA, 'questoes/q1'));
 await conferir('responder questão retirada', false, gravarEm(ANA, 'users/ana/tentativas/t4', tentativa, undefined, ['em']));
+
+// Exclusão pelo próprio aluno.
+const ANA_AGORA = login('ana', { auth_time: AGORA });
+const DELA = ['users/ana/questoes/q1', T1, S1, 'users/ana/revisoes/f1', DIA, 'users/ana'];
+for (const caminho of DELA) {
+  await conferir(`excluir ${caminho} com login antigo`, false, apagarEm(ANA, caminho));
+  await conferir(`outro aluno excluir ${caminho}`, false, apagarEm(login('bia', { auth_time: AGORA }), caminho));
+  await conferir(`excluir ${caminho} com login recente`, true, apagarEm(ANA_AGORA, caminho));
+}
+await conferir('excluir assinatura com login recente', false, apagarEm(ANA_AGORA, 'assinaturas/ana'));
 
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTodas as regras passaram');
 process.exitCode = falhas ? 1 : 0;

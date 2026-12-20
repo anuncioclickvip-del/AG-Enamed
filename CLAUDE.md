@@ -3,31 +3,52 @@
 App de estudo para o ENAMED: HTML, CSS e JavaScript puros, sem etapa de build.
 Responda em português do Brasil.
 
-## Interface congelada
+## Interface: visual congelado, telas novas autorizadas
 
-É proibido alterar visual, layout, cores, menus, HTML ou CSS. Não edite:
+O visual atual (layout, cores, menus e temas claro, escuro e automático) não muda.
 
-- `index.html`
-- `public/style.css`
-- `public/privacidade/index.html`
-- `dist/`, exceto pela cópia exata de `.js` descrita abaixo
+Telas autorizadas: Cadastro/Perfil acadêmico, Diagnóstico, Questões, Favoritos,
+Caderno de erros, Histórico, Área editorial, Simulados e relatório, Desempenho,
+Meu plano/calendário, Flashcards, Conquistas e Seus dados (no Perfil). Só para elas, pode:
 
-Não contorne a regra pelo JavaScript: nada de injetar CSS, mudar estilos ou
-criar, remover ou mover elementos da tela.
+- acrescentar em `index.html` as seções e o `<link>` de `telas.css`
+- criar `public/termos/index.html`, com o mesmo visual da Política de Privacidade
+- criar `public/telas.css`, só com as variáveis de cor de `style.css`
+- criar arquivos `.js` em `public/` que montem o conteúdo dessas telas
+- em `public/app.js`, marcar essas telas como prontas, tratar suas rotas e carregar seus arquivos
+
+Toda tela nova funciona nos três temas, no celular, no computador e por teclado, com
+os estados carregando, vazio, erro e sem login. Nunca mostre dados fictícios.
+
+O replanejamento nunca remove nem altera tarefas concluídas, em andamento ou criadas pelo aluno.
+
+Continua proibido:
+
+- editar `public/style.css`
+- criar cores, mudar menus ou alterar as telas Início e Tutor
+- mudar por JavaScript o estilo ou a estrutura das telas atuais
+- editar `dist/`, exceto pela cópia exata descrita abaixo
 
 Qualquer correção de texto falso ou desatualizado, na tela (inclusive por
 JavaScript) ou na Política de Privacidade, exige autorização antes. Avise qual
 texto ficou incorreto e proponha a correção.
 
-Se uma tarefa exigir mudança na interface, pare e peça autorização.
+Se uma tarefa exigir outra mudança na interface, pare e peça autorização.
 
 ## Escopo permitido
 
+- Telas autorizadas acima
 - Firebase Auth (`public/login.js`)
 - Persistência no Firestore (arquivos `.js` em `public/`, `firestore.rules`, `firebase.json`)
 - Chamadas ao Worker `ag-enamed-proxy`, respeitando o contrato abaixo
 
 Não use Supabase. Não altere `worker/index.js` nem `worker/wrangler.toml`.
+
+## Assinatura
+
+- Sem cobrança, bloqueio de acesso ou período de teste até o gateway, os webhooks e a isenção dos admins estarem prontos e aprovados.
+- `assinaturas/{uid}` só é gravada pelo serviço de pagamento, nunca pelo app.
+- As contas de `isAdmin()` em `firestore.rules` são sempre isentas.
 
 ## Contrato do Worker
 
@@ -38,8 +59,8 @@ Não use Supabase. Não altere `worker/index.js` nem `worker/wrangler.toml`.
 
 ## Sincronização da dist
 
-- Sem build e sem cópia geral de `public/`. Copie byte a byte só os `.js` alterados, quando necessário, e confira com `cmp`.
-- `index.html` carrega `login.js?v=2` e `chat.js?v=2`, e o número não pode subir com a interface congelada. Mantenha os `.js` compatíveis com as versões em cache (até 1 hora).
+- Sem build e sem cópia geral de `public/`. Copie byte a byte só os arquivos alterados e autorizados (`.js`, `telas.css`, `index.html`, Termos e Política de Privacidade), quando necessário, e confira com `cmp`.
+- `login.js?v=2` e `chat.js?v=2` ficam como estão: outros arquivos importam `login.js` com esse número. Mantenha os `.js` compatíveis com as versões em cache (até 1 hora), inclusive com o `index.html` antigo.
 
 ## Antes de editar
 
