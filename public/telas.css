@@ -20,6 +20,8 @@
 #tela-editor article label { display: block; margin-top: 1.5rem; }
 #tela-editor article .acoes, .lista + .formulario { margin-top: 1.5rem; }
 .texto-longo { white-space: pre-wrap; }
+#contas-linhas .acoes, #contas-linhas td button { margin-top: 0.25rem; }
+#contas-linhas code { font-size: 0.85em; overflow-wrap: anywhere; }
 .lista { list-style: none; }
 .lista li { display: grid; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--borda); }
 .lista li:last-child { border-bottom: 0; }

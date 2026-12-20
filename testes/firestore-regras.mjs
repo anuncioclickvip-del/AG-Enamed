@@ -309,6 +309,49 @@ await conferir('admin retirar questão', true, gravarEm(ADMIN, 'questoes/q1', { 
 await conferir('abrir questão retirada pelo histórico', true, lerEm(ANA, 'questoes/q1'));
 await conferir('responder questão retirada', false, gravarEm(ANA, 'users/ana/tentativas/t4', tentativa, undefined, ['em']));
 
+// Registro de uso.
+const ANA_EMAIL = login('ana', { email: 'ana@x.com', email_verified: true, auth_time: AGORA - 3600 });
+const conta = (extra = {}) => ({ email: 'ana@x.com', isento: false, dia: '2026-12-20', acessos: 1, acessosHoje: 1, ...extra });
+const registrar = (token, dados) => gravarEm(token, 'users/ana', { conta: dados }, ['conta'], ['conta.ultimoAcesso']);
+await gravarEm('owner', 'users/ana', {}, ['conta', 'consultas']);
+await conferir('registrar o primeiro acesso', true, registrar(ANA_EMAIL, conta()));
+await conferir('segundo acesso no mesmo dia', true, registrar(ANA_EMAIL, conta({ acessos: 2, acessosHoje: 2 })));
+await conferir('pular a contagem', false, registrar(ANA_EMAIL, conta({ acessos: 9, acessosHoje: 3 })));
+await conferir('não zerar o dia', false, registrar(ANA_EMAIL, conta({ acessos: 3, acessosHoje: 1 })));
+await conferir('novo dia volta a 1', true, registrar(ANA_EMAIL, conta({ acessos: 3, acessosHoje: 1, dia: '2026-12-21' })));
+await conferir('aluno se declarar isento', false, registrar(ANA_EMAIL, conta({ acessos: 4, acessosHoje: 2, dia: '2026-12-21', isento: true })));
+await conferir('e-mail de outra pessoa', false, registrar(ANA_EMAIL, conta({ acessos: 4, acessosHoje: 2, dia: '2026-12-21', email: 'outra@x.com' })));
+await conferir('horário inventado', false, gravarEm(ANA_EMAIL, 'users/ana', { conta: { ...conta({ acessos: 4, acessosHoje: 2, dia: '2026-12-21' }), ultimoAcesso: horas(1) } }, ['conta']));
+await conferir('registrar acesso de outro aluno', false, registrar(BIA, conta()));
+const consulta = (dados) => gravarEm(ANA_EMAIL, 'users/ana', { consultas: dados }, ['consultas'], ['consultas.ultimaEm']);
+await conferir('contar consulta', true, consulta({ dia: '2026-12-20', hoje: 1, total: 1 }));
+await conferir('pular consultas', false, consulta({ dia: '2026-12-20', hoje: 5, total: 5 }));
+await conferir('segunda consulta', true, consulta({ dia: '2026-12-20', hoje: 2, total: 2 }));
+await conferir('aluno ler registro de outro', false, ler(BIA, 'ana'));
+await conferir('admin buscar por e-mail', true, chamar(ADMIN, 'POST', `${BASE}:runQuery`, { structuredQuery: { from: [{ collectionId: 'users' }],
+  where: { fieldFilter: { field: { fieldPath: 'conta.email' }, op: 'EQUAL', value: valor('ana@x.com') } } } }));
+await conferir('aluno buscar por e-mail', false, chamar(ANA_EMAIL, 'POST', `${BASE}:runQuery`, { structuredQuery: { from: [{ collectionId: 'users' }],
+  where: { fieldFilter: { field: { fieldPath: 'conta.email' }, op: 'EQUAL', value: valor('ana@x.com') } } } }));
+
+// Liberação manual de acesso.
+const L = 'liberacoes/ana';
+const liberar = (token, dados, instante = ['inicio', 'em']) => gravarEm(token, L, { porUid: 'adm', ...dados }, undefined, instante);
+const SEGUNDO = login('adm2', { email: 'jjoserobertorocharocha@gmail.com', email_verified: true });
+await conferir('aluno liberar a si mesmo', false, liberar(ANA_EMAIL, { dias: 365, acrescimo: 365, porUid: 'ana' }));
+await conferir('editor liberar', false, liberar(EDITOR, { dias: 30, acrescimo: 30, porUid: 'edi' }));
+await conferir('admin liberar 7 dias', false, liberar(ADMIN, { dias: 7, acrescimo: 7 }));
+await conferir('admin liberar +30', true, liberar(ADMIN, { dias: 30, acrescimo: 30 }));
+await conferir('somar mantendo o início', true, gravarEm(ADMIN, L, { porUid: 'adm', dias: 395, acrescimo: 365 }, ['porUid', 'dias', 'acrescimo'], ['em']));
+await conferir('somar errado', false, gravarEm(ADMIN, L, { porUid: 'adm', dias: 999, acrescimo: 30 }, ['porUid', 'dias', 'acrescimo'], ['em']));
+await conferir('reiniciar o início com a liberação ativa', false, liberar(ADMIN, { dias: 30, acrescimo: 30 }));
+await gravarEm('owner', L, { inicio: horas(24 * 40), dias: 30, acrescimo: 30, porUid: 'adm', em: horas(24 * 40) });
+await conferir('vencida: somar no antigo', false, gravarEm(ADMIN, L, { porUid: 'adm', dias: 60, acrescimo: 30 }, ['porUid', 'dias', 'acrescimo'], ['em']));
+await conferir('vencida: recomeçar agora', true, liberar(SEGUNDO, { dias: 30, acrescimo: 30, porUid: 'adm2' }));
+await conferir('aluno ler a própria liberação', true, lerEm(ANA_EMAIL, L));
+await conferir('outro aluno ler a liberação', false, lerEm(BIA, L));
+await conferir('aluno listar liberações', false, listar(ANA_EMAIL, 'liberacoes'));
+await conferir('aluno gravar assinatura pelo app', false, gravarEm(ANA_EMAIL, 'assinaturas/ana', { status: 'ativa' }));
+
 // Exclusão pelo próprio aluno.
 const ANA_AGORA = login('ana', { auth_time: AGORA });
 const DELA = ['users/ana/questoes/q1', T1, S1, 'users/ana/revisoes/f1', DIA, 'users/ana'];

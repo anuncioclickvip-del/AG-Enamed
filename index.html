@@ -173,6 +173,7 @@
           <div class="acoes">
             <button id="editor-nova" type="button">Nova questão</button>
             <button id="editor-equipe" class="discreto" type="button">Equipe</button>
+            <button id="editor-contas" class="discreto" type="button">Contas e acessos</button>
           </div>
         </div>
         <div id="editor-conteudo" class="bloco"></div>
@@ -233,6 +234,34 @@
               <button id="equipe-voltar" class="discreto" type="button">Voltar para a lista</button>
             </div>
           </form>
+        </div>
+        <div id="contas-area" class="bloco" hidden>
+          <h2 id="contas-titulo" tabindex="-1">Contas e acessos</h2>
+          <dl class="grade metricas">
+            <div class="card"><dt>Acessos hoje</dt><dd id="contas-acessos-hoje"></dd></div>
+            <div class="card"><dt>Contas únicas hoje</dt><dd id="contas-contas-hoje"></dd></div>
+            <div class="card"><dt>Total de contas</dt><dd id="contas-contas-total"></dd></div>
+            <div class="card"><dt>Assinantes ativos</dt><dd id="contas-assinantes"></dd></div>
+            <div class="card"><dt>Liberações manuais ativas</dt><dd id="contas-liberacoes"></dd></div>
+          </dl>
+          <form id="contas-form" class="card formulario">
+            <div><label for="contas-email">Buscar por e-mail</label><input id="contas-email" type="email" maxlength="320" autocomplete="off" /></div>
+            <div class="acoes">
+              <button type="submit">Buscar</button>
+              <button id="contas-recentes" class="discreto" type="button">Ver acessos recentes</button>
+              <button id="contas-voltar" class="discreto" type="button">Voltar para a lista</button>
+            </div>
+          </form>
+          <div class="chat-table" tabindex="0" role="region" aria-labelledby="contas-titulo">
+            <table>
+              <thead>
+                <tr><th>E-mail / Tipo</th><th>Entrada</th><th>Consultas ao Tutor</th><th>Status</th><th>Assinatura até</th><th>UID</th><th>Liberar acesso</th></tr>
+              </thead>
+              <tbody id="contas-linhas"></tbody>
+            </table>
+          </div>
+          <div id="contas-mais"></div>
+          <p class="nota">Acessos e consultas são contados pelo próprio app a partir desta versão. As liberações ficam guardadas, mas o app ainda não bloqueia quem não tem assinatura.</p>
         </div>
         <div>
           <p id="editor-status" role="status"></p>

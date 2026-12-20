@@ -9,7 +9,8 @@ O visual atual (layout, cores, menus e temas claro, escuro e automático) não m
 
 Telas autorizadas: Cadastro/Perfil acadêmico, Diagnóstico, Questões, Favoritos,
 Caderno de erros, Histórico, Área editorial, Simulados e relatório, Desempenho,
-Meu plano/calendário, Flashcards, Conquistas e Seus dados (no Perfil). Só para elas, pode:
+Meu plano/calendário, Flashcards, Conquistas, Seus dados (no Perfil) e
+Contas e acessos (na Área editorial, só admin). Só para elas, pode:
 
 - acrescentar em `index.html` as seções e o `<link>` de `telas.css`
 - criar `public/termos/index.html`, com o mesmo visual da Política de Privacidade
@@ -48,6 +49,8 @@ Não use Supabase. Não altere `worker/index.js` nem `worker/wrangler.toml`.
 
 - Sem cobrança, bloqueio de acesso ou período de teste até o gateway, os webhooks e a isenção dos admins estarem prontos e aprovados.
 - `assinaturas/{uid}` só é gravada pelo serviço de pagamento, nunca pelo app.
+- Liberações manuais (+30 ou +365 dias) ficam em `liberacoes/{uid}`, gravadas só pelo admin.
+- Isenção só para as duas contas de `isAdmin()`; nunca importar contas ou e-mails de outros projetos.
 - As contas de `isAdmin()` em `firestore.rules` são sempre isentas.
 
 ## Contrato do Worker

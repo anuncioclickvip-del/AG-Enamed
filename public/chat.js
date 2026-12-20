@@ -57,6 +57,7 @@ form.addEventListener('submit', async (event) => {
     answer.append(content);
     addSources(answer, data);
     history.push({ role: 'user', text: message }, { role: 'model', text: data.reply });
+    import('./conta.js').then(({ contarConsulta }) => contarConsulta()).catch((erro) => console.error('Consultas', erro));
     statusLine.textContent = '';
     answer.scrollIntoView({ block: 'start' });
   } catch (error) {

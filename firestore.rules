@@ -30,7 +30,7 @@ service cloud.firestore {
     // plano, assinatura e permissões, fica com o admin (ou com o backend, via Admin SDK).
     // Um campo novo gravado pelo app precisa entrar nesta lista.
     function camposDoAluno() {
-      return ['tarefas', 'perfil', 'planejamento', 'metas', 'aceite'];
+      return ['tarefas', 'perfil', 'planejamento', 'metas', 'aceite', 'conta', 'consultas'];
     }
 
     // Limite de tarefas por aluno, com folga para o limite de índices do Firestore.
@@ -91,6 +91,25 @@ service cloud.firestore {
       return request.time.toMillis() / 1000 - request.auth.token.auth_time < 600;
     }
 
+    // Registro de uso, gravado pelo app. Cada gravação soma exatamente um.
+    function contaValida(antes, c) {
+      return c.keys().hasOnly(['email', 'isento', 'ultimoAcesso', 'acessos', 'dia', 'acessosHoje'])
+        && c.email == request.auth.token.email
+        && c.isento == isAdmin()
+        && c.ultimoAcesso == request.time
+        && c.dia is string && c.dia.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && c.acessos == antes.get('acessos', 0) + 1
+        && c.acessosHoje == (antes.get('dia', '') == c.dia ? antes.get('acessosHoje', 0) + 1 : 1);
+    }
+
+    function consultasValidas(antes, c) {
+      return c.keys().hasOnly(['dia', 'hoje', 'total', 'ultimaEm'])
+        && c.ultimaEm == request.time
+        && c.dia is string && c.dia.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && c.total == antes.get('total', 0) + 1
+        && c.hoje == (antes.get('dia', '') == c.dia ? antes.get('hoje', 0) + 1 : 1);
+    }
+
     function textoAte(texto, maximo) {
       return texto is string && texto.size() > 0 && texto.size() <= maximo;
     }
@@ -110,7 +129,9 @@ service cloud.firestore {
         && perfilValido(request.resource.data)
         && planejamentoValido(request.resource.data)
         && metasValidas(request.resource.data)
-        && (!('aceite' in request.resource.data) || aceiteValido(request.resource.data));
+        && (!('aceite' in request.resource.data) || aceiteValido(request.resource.data))
+        && (!('conta' in request.resource.data) || contaValida({}, request.resource.data.conta))
+        && (!('consultas' in request.resource.data) || consultasValidas({}, request.resource.data.consultas));
 
       allow update: if isOwner(userId)
         && camposAlterados().hasOnly(camposDoAluno())
@@ -118,7 +139,9 @@ service cloud.firestore {
         && (!camposAlterados().hasAny(['perfil']) || perfilValido(request.resource.data))
         && (!camposAlterados().hasAny(['planejamento']) || planejamentoValido(request.resource.data))
         && (!camposAlterados().hasAny(['metas']) || metasValidas(request.resource.data))
-        && (!camposAlterados().hasAny(['aceite']) || aceiteValido(request.resource.data));
+        && (!camposAlterados().hasAny(['aceite']) || aceiteValido(request.resource.data))
+        && (!camposAlterados().hasAny(['conta']) || contaValida(resource.data.get('conta', {}), request.resource.data.conta))
+        && (!camposAlterados().hasAny(['consultas']) || consultasValidas(resource.data.get('consultas', {}), request.resource.data.consultas));
 
       allow delete: if isOwner(userId) && loginRecente();
 
@@ -423,6 +446,28 @@ service cloud.firestore {
     match /assinaturas/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
+    }
+
+    // Liberação manual de acesso, dada pelo admin: +30 ou +365 dias.
+    // Fica separada de assinaturas/{uid}, que é só do serviço de pagamento.
+    function liberacaoAtiva() {
+      return resource != null && resource.data.inicio + duration.value(resource.data.dias, 'd') > request.time;
+    }
+
+    match /liberacoes/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['inicio', 'dias', 'acrescimo', 'porUid', 'em'])
+        && request.resource.data.acrescimo in [30, 365]
+        && request.resource.data.porUid == request.auth.uid
+        && request.resource.data.em == request.time
+        && request.resource.data.dias <= 3650
+        && (liberacaoAtiva()
+          ? request.resource.data.inicio == resource.data.inicio
+            && request.resource.data.dias == resource.data.dias + request.resource.data.acrescimo
+          : request.resource.data.inicio == request.time
+            && request.resource.data.dias == request.resource.data.acrescimo);
     }
 
     // O que não foi liberado acima fica bloqueado para todos, inclusive para o admin.

@@ -53,6 +53,7 @@ function mostrarConta(user) {
   $('conta-nome').textContent = user ? nome.split(' ')[0] : 'Entrar';
   $('conta').setAttribute('aria-label', user ? `Conta de ${nome}` : 'Entrar');
   mostrarEmail(user?.email ?? '');
+  import('./conta.js').then(({ registrarAcesso }) => registrarAcesso(user)).catch((erro) => console.error('Acesso', erro));
   $('login-titulo').textContent = user ? 'Sua conta' : 'Entrar no AG-Enamed';
   $('login-conta').textContent = user ? [user.displayName, user.email].filter(Boolean).join(' · ') : '';
   $('login-conta').hidden = !user;

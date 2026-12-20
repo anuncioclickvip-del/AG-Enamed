@@ -49,6 +49,7 @@ function limpar() {
   form.reset();
   form.hidden = true;
   $('equipe-area').hidden = true;
+  $('contas-area').hidden = true;
   $('editor-filtros').hidden = true;
   conteudo.replaceChildren();
 }
@@ -82,6 +83,7 @@ async function abrirLista(aviso = '') {
   $('editor-filtros').hidden = false;
   $('editor-nova').hidden = !acesso.escreve;
   $('editor-equipe').hidden = !acesso.admin;
+  $('editor-contas').hidden = !acesso.admin;
   const lista = el('ul', '', 'card lista');
   const mais = el('div');
   conteudo.append(lista, mais);
@@ -397,6 +399,14 @@ async function removerMembro(id, nome) {
   if (removeu) await verificarAcesso(() => abrirEquipe('Equipe atualizada.'));
 }
 
+/* Contas e acessos (só admin): o painel fica em contas.js */
+
+async function abrirContas() {
+  limpar();
+  const { abrirPainel } = await import('./contas.js');
+  await abrirPainel({ sdk, db, uid: acesso.uid, avisar, gravar, el, botao });
+}
+
 /* Acesso */
 
 // Só o admin consegue listar a equipe: a resposta das regras diz quem é admin.
@@ -461,6 +471,12 @@ async function iniciar() {
   $('editor-nova').addEventListener('click', () => { editar(); avisar(''); });
   $('editor-equipe').addEventListener('click', () => abrirEquipe());
   $('equipe-voltar').addEventListener('click', () => abrirLista());
+  $('editor-contas').addEventListener('click', () => abrirContas().catch((erro) => {
+    console.error('Contas', erro);
+    avisar(FALHA);
+  }));
+  $('contas-voltar').addEventListener('click', () => abrirLista());
+  import('./contas.js').then(({ iniciarPainel }) => iniciarPainel()).catch((erro) => console.error('Contas', erro));
   $('equipe-form').addEventListener('submit', salvarMembro);
   $('editor-entrar').addEventListener('click', () => abrirLogin());
 
