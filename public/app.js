@@ -14,6 +14,8 @@ const TELAS = [
   { rota: 'perfil', nome: 'Perfil', pronta: true, descricao: 'Seus dados acadêmicos, objetivo e preferências.' },
 ];
 const MAIS = { rota: 'mais', nome: 'Mais', pronta: true };
+// Fora dos menus: o link aparece no Perfil de quem é da equipe.
+const EDITOR = { rota: 'editor', nome: 'Área editorial', pronta: true, descricao: 'Escrita e revisão de questões.' };
 const ATALHOS = ['estudar', 'simulados', 'tutor', 'biblioteca'];
 
 const $ = (id) => document.getElementById(id);
@@ -44,7 +46,7 @@ function montarMenu(id, telas, comoCard) {
 
 function abrirTela(focar) {
   const rota = location.hash.replace(/^#\//, '');
-  const tela = [...TELAS, MAIS].find((t) => t.rota === rota) ?? TELAS[0];
+  const tela = [...TELAS, MAIS, EDITOR].find((t) => t.rota === rota) ?? TELAS[0];
   // O index.html antigo, ainda em cache, não tem as telas novas.
   const alvo = (tela.pronta && $(`tela-${tela.rota}`)) || $('tela-breve');
 
@@ -265,6 +267,7 @@ import('./plano.js').then(({ conectarConta }) => conectarConta({
   },
 })).catch((erro) => console.error('Plano', erro));
 import('./perfil.js').catch((erro) => console.error('Perfil', erro));
+if ($('tela-editor')) import('./editor.js').catch((erro) => console.error('Área editorial', erro));
 
 /* Início */
 

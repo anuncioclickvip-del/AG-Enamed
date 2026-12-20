@@ -1,9 +1,21 @@
 /* Telas novas: só usa as variáveis de cor de style.css */
 
 .formulario { display: grid; gap: 1.25rem; }
-#perfil-entrar { margin-top: 0.75rem; }
+.bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco); }
+#perfil-entrar, #editor-entrar { margin-top: 0.75rem; }
+#tela-editor textarea { min-height: 7rem; resize: vertical; }
+#tela-editor h3 { margin-top: 1.25rem; color: var(--destaque); font-size: 1.1em; }
+#tela-editor article label { display: block; margin-top: 1.5rem; }
+#tela-editor article .acoes, .lista + .formulario { margin-top: 1.5rem; }
+.texto-longo { white-space: pre-wrap; }
+.lista { list-style: none; }
+.lista li { display: grid; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--borda); }
+.lista li:last-child { border-bottom: 0; }
 
 @media (min-width: 769px) {
   .formulario { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
   .formulario button { justify-self: start; }
+  .formulario .inteira { grid-column: 1 / -1; }
+  .formulario .acoes { flex-wrap: wrap; }
+  .lista li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 }

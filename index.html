@@ -146,6 +146,97 @@
           <p id="perfil-status" role="status"></p>
           <button id="perfil-entrar" type="button" hidden>Entrar</button>
         </div>
+        <div id="perfil-equipe" class="card" hidden>
+          <h2>Área editorial</h2>
+          <p>Escreva e revise as questões do AG-Enamed.</p>
+          <a class="botao" href="#/editor">Abrir área editorial</a>
+        </div>
+        <p id="perfil-codigo" class="nota" hidden></p>
+      </section>
+
+      <section id="tela-editor" class="tela" hidden>
+        <div>
+          <h1 tabindex="-1">Área editorial</h1>
+          <p>Cada questão é escrita por uma pessoa e aprovada por outra antes de chegar aos alunos.</p>
+        </div>
+        <div id="editor-filtros" class="card formulario" hidden>
+          <div>
+            <label for="editor-situacao">Situação</label>
+            <select id="editor-situacao">
+              <option value="rascunho">Rascunhos</option>
+              <option value="em_revisao">Em revisão</option>
+              <option value="revisada">Publicadas</option>
+              <option value="retirada">Retiradas</option>
+            </select>
+          </div>
+          <div class="acoes">
+            <button id="editor-nova" type="button">Nova questão</button>
+            <button id="editor-equipe" class="discreto" type="button">Equipe</button>
+          </div>
+        </div>
+        <div id="editor-conteudo" class="bloco"></div>
+
+        <form id="editor-form" class="card formulario" aria-labelledby="editor-form-titulo" hidden>
+          <h2 id="editor-form-titulo" class="inteira" tabindex="-1">Questão</h2>
+          <p id="editor-parecer" class="inteira texto-longo" hidden></p>
+          <div><label for="q-area">Área</label><select id="q-area" data-obrigatorio><option value="">Escolha</option></select></div>
+          <div><label for="q-competencia">Competência</label><select id="q-competencia" data-obrigatorio><option value="">Escolha</option></select></div>
+          <div><label for="q-contexto">Contexto de atuação (opcional)</label><select id="q-contexto"><option value="">Nenhum</option></select></div>
+          <div><label for="q-assunto">Assunto (opcional)</label><input id="q-assunto" type="text" maxlength="160" /></div>
+          <div class="inteira"><label for="q-enunciado">Enunciado</label><textarea id="q-enunciado" maxlength="10000" data-obrigatorio></textarea></div>
+          <div><label for="q-alternativa-A">Alternativa A</label><textarea id="q-alternativa-A" maxlength="5000" data-obrigatorio></textarea></div>
+          <div><label for="q-explicacao-A">Explicação da A</label><textarea id="q-explicacao-A" maxlength="5000" data-obrigatorio></textarea></div>
+          <div><label for="q-alternativa-B">Alternativa B</label><textarea id="q-alternativa-B" maxlength="5000" data-obrigatorio></textarea></div>
+          <div><label for="q-explicacao-B">Explicação da B</label><textarea id="q-explicacao-B" maxlength="5000" data-obrigatorio></textarea></div>
+          <div><label for="q-alternativa-C">Alternativa C</label><textarea id="q-alternativa-C" maxlength="5000" data-obrigatorio></textarea></div>
+          <div><label for="q-explicacao-C">Explicação da C</label><textarea id="q-explicacao-C" maxlength="5000" data-obrigatorio></textarea></div>
+          <div><label for="q-alternativa-D">Alternativa D</label><textarea id="q-alternativa-D" maxlength="5000" data-obrigatorio></textarea></div>
+          <div><label for="q-explicacao-D">Explicação da D</label><textarea id="q-explicacao-D" maxlength="5000" data-obrigatorio></textarea></div>
+          <div>
+            <label for="q-correta">Alternativa correta</label>
+            <select id="q-correta" data-obrigatorio>
+              <option value="">Escolha</option>
+              <option>A</option>
+              <option>B</option>
+              <option>C</option>
+              <option>D</option>
+            </select>
+          </div>
+          <div><label for="q-referencias">Referências (uma por linha)</label><textarea id="q-referencias" maxlength="5000" data-obrigatorio></textarea></div>
+          <div><label for="q-origem">Origem (autoral ou prova e ano)</label><input id="q-origem" type="text" maxlength="500" data-obrigatorio /></div>
+          <div><label for="q-licenca">Licença ou autorização de uso</label><input id="q-licenca" type="text" maxlength="500" data-obrigatorio /></div>
+          <div class="acoes inteira">
+            <button type="submit">Salvar rascunho</button>
+            <button id="editor-enviar" type="button">Enviar para revisão</button>
+            <button id="editor-excluir" class="discreto" type="button">Excluir rascunho</button>
+            <button id="editor-voltar" class="discreto" type="button">Voltar para a lista</button>
+          </div>
+        </form>
+
+        <div id="equipe-area" class="card" hidden>
+          <h2>Equipe</h2>
+          <ul id="equipe-lista" class="lista"></ul>
+          <form id="equipe-form" class="formulario">
+            <div><label for="equipe-codigo">Código da conta (a pessoa vê no Perfil)</label><input id="equipe-codigo" type="text" maxlength="128" required autocomplete="off" /></div>
+            <div><label for="equipe-nome">Nome que aparece na revisão</label><input id="equipe-nome" type="text" maxlength="120" required autocomplete="off" /></div>
+            <div>
+              <label for="equipe-papel">Papel</label>
+              <select id="equipe-papel">
+                <option value="editor">Editor</option>
+                <option value="revisor">Revisor</option>
+                <option value="editor revisor">Editor e revisor</option>
+              </select>
+            </div>
+            <div class="acoes">
+              <button type="submit">Salvar pessoa</button>
+              <button id="equipe-voltar" class="discreto" type="button">Voltar para a lista</button>
+            </div>
+          </form>
+        </div>
+        <div>
+          <p id="editor-status" role="status"></p>
+          <button id="editor-entrar" type="button" hidden>Entrar</button>
+        </div>
       </section>
 
       <section id="tela-breve" class="tela" hidden>
