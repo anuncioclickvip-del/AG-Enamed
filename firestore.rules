@@ -2,44 +2,199 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Único admin pelo app. O console do Firebase e o Admin SDK não passam por estas regras.
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email in [
-          'jjoserobertorocharocha@gmail.com',
-          'anuncioclickvip@gmail.com'
-        ];
+        && request.auth.token.email == 'anuncioclickvip@gmail.com';
     }
 
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // Campos que só o admin (ou o backend, via Admin SDK) pode gravar.
-    // Qualquer novo campo de cobrança ou permissão em /users precisa entrar nesta lista.
-    function camposProtegidos() {
-      return [
-        'plano', 'plan', 'assinatura', 'subscription', 'assinante',
-        'status', 'statusAssinatura', 'subscriptionStatus',
-        'ativa', 'validaAte', 'expiraEm', 'expiresAt', 'premium',
-        'admin', 'isAdmin', 'role'
-      ];
+    function conteudo(colecao, id) {
+      return get(/databases/$(database)/documents/$(colecao)/$(id)).data;
     }
 
-    // Cada usuário acessa só o próprio documento, sem criar nem alterar plano/assinatura.
+    function meu(colecao, id) {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)/$(colecao)/$(id)).data;
+    }
+
+    /* ---------- Aluno ---------- */
+
+    // Únicos campos de /users que o próprio aluno pode gravar. Todo o resto, inclusive
+    // plano, assinatura e permissões, fica com o admin (ou com o backend, via Admin SDK).
+    // Um campo novo gravado pelo app precisa entrar nesta lista.
+    function camposDoAluno() {
+      return ['tarefas'];
+    }
+
+    // Limite de tarefas por aluno, com folga para o limite de índices do Firestore.
+    function maxTarefas() {
+      return 2000;
+    }
+
+    function tarefasNoLimite(dados) {
+      return !('tarefas' in dados)
+        || (dados.tarefas is map && dados.tarefas.size() <= maxTarefas());
+    }
+
+    // Quem já passou do limite ainda pode remover tarefas.
+    function diminuiuTarefas() {
+      return resource.data.get('tarefas', null) is map
+        && request.resource.data.get('tarefas', null) is map
+        && request.resource.data.tarefas.size() < resource.data.tarefas.size();
+    }
+
+    function camposAlterados() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
     match /users/{userId} {
+      allow read, write: if isAdmin(); // só este documento, não as subcoleções abaixo
+
       allow get: if isOwner(userId);
 
       allow create: if isOwner(userId)
-        && !request.resource.data.keys().hasAny(camposProtegidos());
+        && request.resource.data.keys().hasOnly(camposDoAluno())
+        && tarefasNoLimite(request.resource.data);
 
       allow update: if isOwner(userId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposProtegidos());
+        && camposAlterados().hasOnly(camposDoAluno())
+        && (tarefasNoLimite(request.resource.data) || diminuiuTarefas());
+
+      // Situação de cada questão para o aluno. `respondida` libera o gabarito.
+      match /questoes/{questaoId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['respondida', 'favorita', 'cadernoDeErros'])
+          && request.resource.data.get('respondida', false) is bool
+          && request.resource.data.get('favorita', false) is bool
+          && request.resource.data.get('cadernoDeErros', false) is bool;
+      }
+
+      // Histórico do treino: a resposta não muda depois de gravada.
+      match /tentativas/{tentativaId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['questaoId', 'resposta', 'segundos', 'em'])
+          && request.resource.data.keys().hasAll(['questaoId', 'resposta', 'segundos', 'em'])
+          && request.resource.data.questaoId is string
+          && request.resource.data.resposta in ['A', 'B', 'C', 'D']
+          && request.resource.data.segundos is int
+          && request.resource.data.segundos >= 0 && request.resource.data.segundos <= 86400
+          && request.resource.data.em == request.time
+          && conteudo('questoes', request.resource.data.questaoId).status == 'revisada';
+        // Única mudança aceita: registrar o resultado, conferido com o gabarito.
+        allow update: if isOwner(userId)
+          && !('acertou' in resource.data)
+          && camposAlterados().hasOnly(['acertou'])
+          && request.resource.data.acertou
+            == (resource.data.resposta == conteudo('gabaritos', resource.data.questaoId).correta);
+      }
+
+      // Simulado ou diagnóstico em andamento ou entregue. O id é {simuladoId}_{n}.
+      match /sessoes/{sessaoId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && sessaoNova(request.resource.data, sessaoId);
+        allow update: if isOwner(userId)
+          && (respondendo() || registrandoRelatorio());
+      }
     }
 
-    // Bloqueio padrão: tudo que não foi liberado acima fica restrito ao admin.
-    match /{document=**} {
-      allow read, write: if isAdmin();
+    function sessaoNova(s, sessaoId) {
+      return s.keys().hasOnly(['simuladoId', 'n', 'tipo', 'versao', 'iniciadaEm', 'respostas', 'tempos', 'estado'])
+        && s.simuladoId is string
+        && s.n is int && s.n >= 1
+        && sessaoId == s.simuladoId + '_' + string(s.n)
+        && s.iniciadaEm == request.time
+        && s.respostas == {}
+        && s.tempos == {}
+        && s.estado == 'andamento'
+        && conteudo('simulados', s.simuladoId).status == 'publicado'
+        && s.tipo == conteudo('simulados', s.simuladoId).tipo
+        && s.versao == conteudo('simulados', s.simuladoId).versao;
     }
+
+    function respondendo() {
+      return resource.data.estado == 'andamento'
+        && camposAlterados().hasOnly(['respostas', 'tempos', 'estado', 'entregueEm'])
+        && request.resource.data.respostas is map && request.resource.data.respostas.size() <= 200
+        && request.resource.data.tempos is map && request.resource.data.tempos.size() <= 200
+        && ((request.resource.data.estado == 'andamento' && !('entregueEm' in request.resource.data))
+          || (request.resource.data.estado == 'entregue' && request.resource.data.entregueEm == request.time));
+    }
+
+    // Depois da entrega, só o relatório pode ser gravado, uma única vez.
+    function registrandoRelatorio() {
+      return resource.data.estado == 'entregue'
+        && !('relatorio' in resource.data)
+        && camposAlterados().hasOnly(['relatorio'])
+        && request.resource.data.relatorio is map;
+    }
+
+    /* ---------- Conteúdo: só o admin grava ---------- */
+
+    // Conteúdo publicado não muda: a correção entra com outro id e a versão antiga é retirada.
+    function soRetirando(publicado, retirado) {
+      return resource.data.status == publicado
+        && request.resource.data.status == retirado
+        && camposAlterados().hasOnly(['status']);
+    }
+
+    function questaoValida(q) {
+      return q.status == 'rascunho'
+        || (q.status == 'revisada'
+          && q.revisor is string && q.revisor.size() > 0
+          && q.licenca is string && q.licenca.size() > 0
+          && q.revisadaEm is timestamp);
+    }
+
+    match /questoes/{questaoId} {
+      allow read: if isAdmin();
+      // Retirada abre só pelo id, para o histórico de quem já respondeu.
+      allow get: if request.auth != null && resource.data.status in ['revisada', 'retirada'];
+      allow list: if request.auth != null && resource.data.status == 'revisada';
+
+      allow create: if isAdmin() && request.resource.data.status == 'rascunho';
+      allow update: if isAdmin()
+        && ((resource.data.status == 'rascunho' && questaoValida(request.resource.data))
+          || soRetirando('revisada', 'retirada'));
+      allow delete: if isAdmin() && resource.data.status == 'rascunho';
+    }
+
+    match /gabaritos/{questaoId} {
+      allow read: if isAdmin();
+      allow get: if request.auth != null
+        && meu('questoes', questaoId).respondida == true;
+      allow write: if isAdmin() && conteudo('questoes', questaoId).status == 'rascunho';
+    }
+
+    match /simulados/{simuladoId} {
+      allow read: if isAdmin();
+      allow get: if request.auth != null && resource.data.status in ['publicado', 'retirado'];
+      allow list: if request.auth != null && resource.data.status == 'publicado';
+
+      allow create: if isAdmin() && request.resource.data.status == 'rascunho';
+      allow update: if isAdmin()
+        && ((resource.data.status == 'rascunho'
+            && request.resource.data.status in ['rascunho', 'publicado']
+            && request.resource.data.tipo in ['simulado', 'diagnostico'])
+          || soRetirando('publicado', 'retirado'));
+      allow delete: if isAdmin() && resource.data.status == 'rascunho';
+
+      match /conteudo/{parte} {
+        allow read: if isAdmin();
+        allow get: if request.auth != null && parte == 'caderno'
+          && conteudo('simulados', simuladoId).status in ['publicado', 'retirado'];
+        allow get: if request.auth != null && parte == 'gabarito'
+          && meu('sessoes', simuladoId + '_1').estado == 'entregue';
+        allow write: if isAdmin() && conteudo('simulados', simuladoId).status == 'rascunho';
+      }
+    }
+
+    // O que não foi liberado acima fica bloqueado para todos, inclusive para o admin.
   }
 }

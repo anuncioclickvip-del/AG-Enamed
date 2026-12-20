@@ -1,6 +1,7 @@
 .wrangler/
 .firebase/
 firebase-debug.log
+firestore-debug.log
 .dev.vars
 node_modules/
 dist/
