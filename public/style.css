@@ -161,6 +161,43 @@ h2 + .grade { margin-top: 1rem; }
 .metricas dt { font-weight: 700; }
 .nota { font-size: 1rem; }
 
+/* Conta e login */
+.conta { width: auto; max-width: 11rem; margin-left: auto; padding: 0.6rem 1.25rem; }
+.conta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#login {
+  width: min(36rem, 100% - 2rem);
+  max-width: none;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--card);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+}
+#login::backdrop { background: rgb(0 0 0 / 0.6); }
+#login[open] { display: grid; gap: 1.25rem; }
+#login button { width: 100%; }
+#login-status:empty { display: none; }
+#login-status { color: var(--destaque); font-weight: 700; }
+html:has(#login[open]) { overflow: hidden; }
+button:disabled { cursor: wait; }
+.esperando::before {
+  content: "";
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.75rem;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: girar 0.9s linear infinite;
+}
+@keyframes girar { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .esperando::before { animation-duration: 4s; } }
+
 /* Plano do dia */
 progress {
   display: block;
@@ -193,6 +230,7 @@ progress::-moz-progress-bar { background: var(--turquesa); }
 /* PC: menu lateral no lugar da barra inferior */
 @media (min-width: 1024px) {
   .inferior, .topo .marca { display: none; }
+  .conta { order: 1; margin-left: 0; }
   .lateral {
     display: block;
     position: fixed;

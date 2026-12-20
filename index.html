@@ -19,6 +19,7 @@
   <div class="pagina">
     <header class="topo">
       <a class="marca" href="#/inicio">AG-Enamed</a>
+      <button id="conta" class="conta" type="button" aria-haspopup="dialog"><span id="conta-nome">Entrar</span></button>
       <div class="tema">
         <label for="tema">Tema</label>
         <select id="tema">
@@ -144,7 +145,18 @@
     <ul id="menu-inferior"></ul>
   </nav>
 
+  <dialog id="login" aria-labelledby="login-titulo">
+    <h2 id="login-titulo">Entrar no AG-Enamed</h2>
+    <p id="login-conta" hidden></p>
+    <button id="login-entrar" type="button" autofocus>Entrar</button>
+    <button id="login-sair" type="button" hidden>Sair da conta</button>
+    <p id="login-status" role="status"></p>
+    <p id="login-nota">O acesso é feito com a sua conta Google, em uma janela do próprio Google. Recebemos seu nome, e-mail e foto de perfil. <a href="/privacidade">Política de Privacidade</a></p>
+    <button id="login-fechar" class="discreto" type="button">Fechar</button>
+  </dialog>
+
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/login.js"></script>
   <script type="module" src="/chat.js"></script>
 </body>
 </html>
