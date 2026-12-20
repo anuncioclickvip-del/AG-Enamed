@@ -11,7 +11,7 @@ const TELAS = [
   { rota: 'desempenho', nome: 'Desempenho', descricao: 'Evolução por área e mapa das suas dificuldades.' },
   { rota: 'biblioteca', nome: 'Biblioteca', descricao: 'Resumos, mapas mentais, flashcards, diretrizes e referências.' },
   { rota: 'conquistas', nome: 'Conquistas', descricao: 'Metas, sequência de dias e medalhas.' },
-  { rota: 'perfil', nome: 'Perfil', descricao: 'Seus dados acadêmicos, objetivo e preferências.' },
+  { rota: 'perfil', nome: 'Perfil', pronta: true, descricao: 'Seus dados acadêmicos, objetivo e preferências.' },
 ];
 const MAIS = { rota: 'mais', nome: 'Mais', pronta: true };
 const ATALHOS = ['estudar', 'simulados', 'tutor', 'biblioteca'];
@@ -45,9 +45,10 @@ function montarMenu(id, telas, comoCard) {
 function abrirTela(focar) {
   const rota = location.hash.replace(/^#\//, '');
   const tela = [...TELAS, MAIS].find((t) => t.rota === rota) ?? TELAS[0];
-  const alvo = $(tela.pronta ? `tela-${tela.rota}` : 'tela-breve');
+  // O index.html antigo, ainda em cache, não tem as telas novas.
+  const alvo = (tela.pronta && $(`tela-${tela.rota}`)) || $('tela-breve');
 
-  if (!tela.pronta) {
+  if (alvo === $('tela-breve')) {
     $('breve-titulo').textContent = tela.nome;
     $('breve-descricao').textContent = tela.descricao;
   }
@@ -263,6 +264,7 @@ import('./plano.js').then(({ conectarConta }) => conectarConta({
     $('plano-nota').textContent = 'Não foi possível salvar a última mudança na sua conta. Tente de novo.';
   },
 })).catch((erro) => console.error('Plano', erro));
+import('./perfil.js').catch((erro) => console.error('Perfil', erro));
 
 /* Início */
 

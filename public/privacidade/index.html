@@ -115,6 +115,7 @@
         <ul>
           <li><strong>Login Google (Firebase Authentication):</strong> nome, endereço de e-mail e foto de perfil.</li>
           <li><strong>Uso da plataforma (Cloud Firestore):</strong> com login, as tarefas do seu plano de estudos (título, duração, situação, data e momento de criação).</li>
+          <li><strong>Cadastro e perfil acadêmico (Cloud Firestore):</strong> se você preencher a tela Perfil, nome completo, instituição de ensino, período, ano de conclusão, objetivo, horas de estudo por semana e se já fez o ENAMED.</li>
           <li><strong>Plano do dia e tema:</strong> sem login, as tarefas do plano, inclusive as concluídas em dias anteriores, ficam salvas apenas no navegador. Com login, elas são salvas na sua conta (Cloud Firestore), inclusive as que já estavam no aparelho. O tema escolhido fica salvo apenas no navegador.</li>
         </ul>
       </section>
@@ -140,6 +141,7 @@
       <section>
         <h2>6. Armazenamento e segurança</h2>
         <p>Os dados são armazenados no Google Firebase/Firestore, com regras restritivas de acesso por usuário autenticado.</p>
+        <p>Um aluno não tem acesso aos dados de outro. Os administradores do AG-Enamed podem consultar as tarefas do plano e o perfil acadêmico.</p>
       </section>
 
       <section>

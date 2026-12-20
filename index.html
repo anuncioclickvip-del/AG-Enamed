@@ -9,6 +9,7 @@
     try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'auto'; } catch {}
   </script>
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/telas.css" />
 </head>
 <body>
   <nav class="lateral" aria-label="Menu principal">
@@ -118,6 +119,33 @@
             <p id="chat-status" role="status"></p>
           </form>
         </section>
+      </section>
+
+      <section id="tela-perfil" class="tela" hidden>
+        <div>
+          <h1 tabindex="-1">Perfil</h1>
+          <p>Seus dados de cadastro e da faculdade. Você pode mudar quando quiser.</p>
+        </div>
+        <form id="perfil-form" class="card formulario" aria-label="Cadastro e perfil acadêmico" hidden>
+          <div><label for="perfil-nome">Nome completo</label><input id="perfil-nome" type="text" maxlength="120" required autocomplete="name" /></div>
+          <div><label for="perfil-instituicao">Instituição de ensino</label><input id="perfil-instituicao" type="text" maxlength="160" required /></div>
+          <div><label for="perfil-periodo">Período atual (1 a 12)</label><input id="perfil-periodo" type="number" min="1" max="12" required /></div>
+          <div><label for="perfil-conclusao">Ano de conclusão</label><input id="perfil-conclusao" type="number" min="1950" max="2100" required /></div>
+          <div><label for="perfil-objetivo">Seu objetivo no ENAMED</label><input id="perfil-objetivo" type="text" maxlength="300" required /></div>
+          <div><label for="perfil-horas">Horas de estudo por semana</label><input id="perfil-horas" type="number" min="1" max="100" required /></div>
+          <div>
+            <label for="perfil-enamed">Já fez o ENAMED?</label>
+            <select id="perfil-enamed">
+              <option value="nao">Não</option>
+              <option value="sim">Sim</option>
+            </select>
+          </div>
+          <button type="submit">Salvar perfil</button>
+        </form>
+        <div>
+          <p id="perfil-status" role="status"></p>
+          <button id="perfil-entrar" type="button" hidden>Entrar</button>
+        </div>
       </section>
 
       <section id="tela-breve" class="tela" hidden>
