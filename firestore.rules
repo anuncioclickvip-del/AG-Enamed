@@ -2,11 +2,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Único admin pelo app. O console do Firebase e o Admin SDK não passam por estas regras.
+    // Admins pelo app. O console do Firebase e o Admin SDK não passam por estas regras.
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'anuncioclickvip@gmail.com';
+        && request.auth.token.email in [
+          'anuncioclickvip@gmail.com',
+          'jjoserobertorocharocha@gmail.com'
+        ];
     }
 
     function isOwner(userId) {

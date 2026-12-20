@@ -98,8 +98,12 @@ await conferir('admin definir assinatura', true, gravar(ADMIN, 'ana', { premium:
 await conferir('admin com e-mail não verificado', false, gravar(ADMIN_FALSO, 'ana', { premium: true }, ['premium']));
 await conferir('aluno apagar o documento', false, chamar(ANA, 'DELETE', `${BASE}/users/ana`));
 
-await conferir('segundo e-mail antigo não é mais admin', false, gravar(
+await conferir('segundo admin definir assinatura', true, gravar(
   login('y', { email: 'jjoserobertorocharocha@gmail.com', email_verified: true }), 'ana', { premium: true }, ['premium']));
+await conferir('segundo admin com e-mail não verificado', false, gravar(
+  login('z', { email: 'jjoserobertorocharocha@gmail.com', email_verified: false }), 'ana', { premium: true }, ['premium']));
+await conferir('outro e-mail verificado não é admin', false, gravar(
+  login('w', { email: 'outra@example.com', email_verified: true }), 'ana', { premium: true }, ['premium']));
 await conferir('admin gravar em coleção não prevista', false, gravarEm(ADMIN, 'outra/x', { a: 1 }));
 
 // Publicação de questões.
