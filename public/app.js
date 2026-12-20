@@ -147,16 +147,16 @@ function doDia(lista) {
 
 function mostrarPlano() {
   const dia = hoje();
-  tarefas = doDia(tarefas);
-  const feitas = tarefas.filter((t) => t.estado === 'concluida').length;
+  const visiveis = doDia(tarefas); // as concluídas em outros dias saem da tela, mas continuam salvas
+  const feitas = visiveis.filter((t) => t.estado === 'concluida').length;
 
-  $('plano-resumo').textContent = tarefas.length
-    ? `${feitas} de ${tarefas.length} ${tarefas.length === 1 ? 'tarefa concluída' : 'tarefas concluídas'}`
+  $('plano-resumo').textContent = visiveis.length
+    ? `${feitas} de ${visiveis.length} ${visiveis.length === 1 ? 'tarefa concluída' : 'tarefas concluídas'}`
     : 'Nenhuma tarefa para hoje. Adicione a primeira abaixo.';
-  $('plano-progresso').hidden = !tarefas.length;
-  $('plano-progresso').max = tarefas.length || 1;
+  $('plano-progresso').hidden = !visiveis.length;
+  $('plano-progresso').max = visiveis.length || 1;
   $('plano-progresso').value = feitas;
-  $('plano-lista').replaceChildren(...tarefas.map((tarefa) => itemDoPlano(tarefa, dia)));
+  $('plano-lista').replaceChildren(...visiveis.map((tarefa) => itemDoPlano(tarefa, dia)));
 }
 
 function itemDoPlano(tarefa, dia) {
@@ -173,12 +173,13 @@ function itemDoPlano(tarefa, dia) {
     botao.type = 'button';
     botao.setAttribute('aria-label', `${nome}: ${titulo}`);
     botao.addEventListener('click', () => {
-      const posicao = tarefas.indexOf(tarefa);
+      const posicao = [...$('plano-lista').children].indexOf(item);
       mudar();
       mostrarPlano();
       salvarTarefas();
       // A lista foi refeita: devolve o foco ao mesmo ponto para quem usa teclado.
-      const linha = $('plano-lista').children[Math.min(posicao, tarefas.length - 1)];
+      const linhas = $('plano-lista').children;
+      const linha = linhas[Math.min(posicao, linhas.length - 1)];
       (linha?.querySelector('button') ?? $('plano-titulo')).focus({ preventScroll: true });
     });
     acoes.append(botao);
@@ -237,7 +238,6 @@ function receberDaConta(lista, salvar, semConexao) {
       ? 'Sem conexão: mantenha a página aberta para salvar as mudanças na sua conta.'
       : NOTA_CONTA;
   }
-  todas = doDia(todas);
   if (JSON.stringify(todas) !== JSON.stringify(tarefas)) {
     tarefas = todas;
     mostrarPlano();
