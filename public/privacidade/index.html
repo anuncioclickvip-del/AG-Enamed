@@ -6,11 +6,38 @@
   <title>Política de Privacidade — AG-Enamed</title>
   <meta name="description" content="Política de Privacidade do AG-Enamed, em conformidade com a LGPD (Lei nº 13.709/2018)." />
   <link rel="canonical" href="https://ag-enamed.web.app/privacidade" />
+  <script>
+    try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'auto'; } catch {}
+  </script>
   <style>
+    :root {
+      color-scheme: light dark;
+      --fundo: light-dark(#F5F8FC, #0A1B2C);
+      --card: light-dark(#FFFFFF, #12293F);
+      --texto: light-dark(#1B2B3A, #F5F8FC);
+      --destaque: light-dark(#123B66, #40C9A2);
+      --hover: light-dark(#0D2C4D, #6BDBBB);
+      --botao-texto: light-dark(#FFFFFF, #0A1B2C);
+      --borda: light-dark(#C9D8E6, #2A4A68);
+    }
+    :root[data-tema="claro"] { color-scheme: light; }
+    :root[data-tema="escuro"] { color-scheme: dark; }
+    @supports not (color: light-dark(#000, #fff)) {
+      :root {
+        color-scheme: light;
+        --fundo: #F5F8FC;
+        --card: #FFFFFF;
+        --texto: #1B2B3A;
+        --destaque: #123B66;
+        --hover: #0D2C4D;
+        --botao-texto: #FFFFFF;
+        --borda: #C9D8E6;
+      }
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #000000;
-      color: #f5f5f5;
+      background: var(--fundo);
+      color: var(--texto);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 1.125rem;
       line-height: 1.7;
@@ -19,34 +46,34 @@
     }
     .pagina { width: min(820px, 100%); margin: 0 auto; }
     header { margin: 24px 0 32px; }
-    .marca { color: #DAA520; font-size: 1.2rem; font-weight: 700; }
-    h1 { color: #FFD700; font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1.2; margin: 4px 0 12px; }
-    h2 { color: #FFD700; font-size: clamp(1.35rem, 4vw, 1.6rem); line-height: 1.3; margin-bottom: 12px; }
+    .marca { color: var(--destaque); font-size: 1.2rem; font-weight: 700; }
+    h1 { color: var(--destaque); font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1.2; margin: 4px 0 12px; }
+    h2 { color: var(--destaque); font-size: clamp(1.35rem, 4vw, 1.6rem); line-height: 1.3; margin-bottom: 12px; }
     section {
-      background: #1a1a1a;
-      border: 1px solid rgba(218, 165, 32, 0.45);
+      background: var(--card);
+      border: 1px solid var(--borda);
       border-radius: 14px;
       padding: 24px;
       margin-bottom: 20px;
     }
-    section.aviso { border: 2px solid #DAA520; }
+    section.aviso { border: 2px solid var(--destaque); }
     p + p, p + ul, ul + p { margin-top: 12px; }
     ul { padding-left: 1.3em; }
     li + li { margin-top: 8px; }
-    li::marker { color: #DAA520; }
-    strong { color: #FFD700; }
-    a { color: #FFD700; text-underline-offset: 3px; }
+    li::marker { color: var(--destaque); }
+    strong { color: var(--destaque); }
+    a { color: var(--destaque); text-underline-offset: 3px; }
     .botao {
       display: inline-block;
-      background: #DAA520;
-      color: #000000;
+      background: var(--destaque);
+      color: var(--botao-texto);
       font-weight: 700;
       text-decoration: none;
       padding: 14px 24px;
       border-radius: 10px;
     }
-    .botao:hover { background: #FFD700; }
-    a:focus-visible { outline: 3px solid #f5f5f5; outline-offset: 3px; }
+    .botao:hover { background: var(--hover); }
+    a:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
     footer { margin-top: 32px; text-align: center; }
     @media (min-width: 720px) {
       body { font-size: 1.2rem; padding: 40px 24px 64px; }
@@ -89,6 +116,7 @@
           <li><strong>Login Google (Firebase Authentication):</strong> nome, endereço de e-mail e foto de perfil.</li>
           <li><strong>Uso da plataforma (Cloud Firestore):</strong> histórico de estudos, perguntas enviadas ao agente de IA, preferências e status da assinatura.</li>
           <li><strong>Pagamentos (Mercado Pago):</strong> o processamento financeiro ocorre diretamente no Mercado Pago. O AG-Enamed não armazena o número completo do cartão de crédito.</li>
+          <li><strong>No seu aparelho:</strong> as tarefas do plano de hoje e o tema escolhido ficam salvos apenas no navegador e não são enviados ao AG-Enamed.</li>
         </ul>
       </section>
 

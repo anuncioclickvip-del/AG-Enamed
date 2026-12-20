@@ -32,7 +32,10 @@ form.addEventListener('submit', async (event) => {
     }
 
     const answer = addMessage('Tutor AG-Enamed', 'chat-tutor');
-    answer.append(renderMarkdown(data.reply));
+    const content = renderMarkdown(data.reply);
+    // Sem busca na web, o último parágrafo da resposta é o aviso do Worker.
+    if (data.usadoWeb === false) content.lastElementChild.classList.add('chat-alerta');
+    answer.append(content);
     addSources(answer, data);
     history.push({ role: 'user', text: message }, { role: 'model', text: data.reply });
     statusLine.textContent = '';

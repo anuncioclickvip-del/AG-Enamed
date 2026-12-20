@@ -1,0 +1,184 @@
+// Navegação, tema e plano do dia. O chat do Tutor fica em chat.js.
+
+// `barra`: aparece na barra inferior do celular; as demais ficam em "Mais".
+// Telas sem `pronta` abrem a página "Em breve".
+const TELAS = [
+  { rota: 'inicio', nome: 'Início', barra: true, pronta: true },
+  { rota: 'estudar', nome: 'Estudar', barra: true, descricao: 'Questões por área e assunto, com correção imediata e explicação de todas as alternativas.' },
+  { rota: 'simulados', nome: 'Simulados', barra: true, descricao: 'Provas completas com tempo, correção ao final e relatório de desempenho.' },
+  { rota: 'tutor', nome: 'Tutor IA', barra: true, pronta: true, descricao: 'Tire dúvidas, entenda questões e treine casos clínicos.' },
+  { rota: 'plano', nome: 'Meu plano', descricao: 'Plano de estudos que se adapta ao seu tempo, objetivo e desempenho.' },
+  { rota: 'desempenho', nome: 'Desempenho', descricao: 'Evolução por área e mapa das suas dificuldades.' },
+  { rota: 'biblioteca', nome: 'Biblioteca', descricao: 'Resumos, mapas mentais, flashcards, diretrizes e referências.' },
+  { rota: 'conquistas', nome: 'Conquistas', descricao: 'Metas, sequência de dias e medalhas.' },
+  { rota: 'perfil', nome: 'Perfil', descricao: 'Seus dados acadêmicos, objetivo e preferências.' },
+];
+const MAIS = { rota: 'mais', nome: 'Mais', pronta: true };
+const ATALHOS = ['estudar', 'simulados', 'tutor', 'biblioteca'];
+
+const $ = (id) => document.getElementById(id);
+
+function el(tag, texto, classe) {
+  const node = document.createElement(tag);
+  if (texto) node.textContent = texto;
+  if (classe) node.className = classe;
+  return node;
+}
+
+/* Navegação */
+
+function montarMenu(id, telas, comoCard) {
+  for (const { rota, nome, descricao, pronta } of telas) {
+    const a = el('a', comoCard ? '' : nome);
+    a.href = `#/${rota}`;
+    if (comoCard) {
+      a.className = 'card';
+      a.append(el('strong', nome), el('span', descricao));
+      if (!pronta) a.append(el('span', 'Em breve', 'selo'));
+    }
+    const item = el('li');
+    item.append(a);
+    $(id).append(item);
+  }
+}
+
+function abrirTela(focar) {
+  const rota = location.hash.replace(/^#\//, '');
+  const tela = [...TELAS, MAIS].find((t) => t.rota === rota) ?? TELAS[0];
+  const alvo = $(tela.pronta ? `tela-${tela.rota}` : 'tela-breve');
+
+  if (!tela.pronta) {
+    $('breve-titulo').textContent = tela.nome;
+    $('breve-descricao').textContent = tela.descricao;
+  }
+  for (const section of document.querySelectorAll('.tela')) section.hidden = section !== alvo;
+
+  for (const a of document.querySelectorAll('nav li a')) {
+    const destino = a.getAttribute('href').slice(2);
+    const dentroDeMais = destino === 'mais' && !tela.barra;
+    if (destino === tela.rota) a.setAttribute('aria-current', 'page');
+    else if (dentroDeMais) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+  }
+
+  document.title = tela === TELAS[0]
+    ? 'AG-Enamed — IA Médica & Preparação ENAMED/ENARE'
+    : `${tela.nome} — AG-Enamed`;
+  if (tela === TELAS[0]) {
+    $('saudacao').textContent = saudacao();
+    mostrarPlano();
+  }
+  if (focar) {
+    window.scrollTo(0, 0);
+    alvo.querySelector('h1').focus({ preventScroll: true });
+  }
+}
+
+function saudacao() {
+  const hora = new Date().getHours();
+  if (hora >= 5 && hora < 12) return 'Bom dia!';
+  return hora >= 12 && hora < 18 ? 'Boa tarde!' : 'Boa noite!';
+}
+
+/* Tema */
+
+$('tema').value = document.documentElement.dataset.tema || 'auto';
+$('tema').addEventListener('change', ({ target }) => {
+  document.documentElement.dataset.tema = target.value;
+  try { localStorage.setItem('tema', target.value); } catch { /* vale só nesta visita */ }
+});
+
+/* Plano do dia: { titulo, minutos, estado: 'pendente' | 'andamento' | 'concluida', dia } */
+
+const CHAVE_PLANO = 'plano';
+let tarefas = lerTarefas();
+
+// Ponto único de leitura e gravação, para trocar por Firestore quando houver login.
+function lerTarefas() {
+  try {
+    const salvas = JSON.parse(localStorage.getItem(CHAVE_PLANO));
+    return Array.isArray(salvas) ? salvas.filter((t) => t && typeof t.titulo === 'string' && t.minutos > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+function salvarTarefas() {
+  try {
+    localStorage.setItem(CHAVE_PLANO, JSON.stringify(tarefas));
+  } catch {
+    $('plano-nota').textContent = 'O navegador bloqueou o armazenamento: as tarefas serão perdidas ao fechar a página.';
+  }
+}
+
+function hoje() {
+  const d = new Date();
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+}
+
+function mostrarPlano() {
+  const dia = hoje();
+  // Tarefas não concluídas de outros dias continuam na lista, como atrasadas.
+  tarefas = tarefas.filter((t) => t.dia === dia || t.estado !== 'concluida');
+  const feitas = tarefas.filter((t) => t.estado === 'concluida').length;
+
+  $('plano-resumo').textContent = tarefas.length
+    ? `${feitas} de ${tarefas.length} ${tarefas.length === 1 ? 'tarefa concluída' : 'tarefas concluídas'}`
+    : 'Nenhuma tarefa para hoje. Adicione a primeira abaixo.';
+  $('plano-progresso').hidden = !tarefas.length;
+  $('plano-progresso').max = tarefas.length || 1;
+  $('plano-progresso').value = feitas;
+  $('plano-lista').replaceChildren(...tarefas.map((tarefa) => itemDoPlano(tarefa, dia)));
+}
+
+function itemDoPlano(tarefa, dia) {
+  const { titulo, minutos, estado } = tarefa;
+  let situacao = { andamento: 'Em andamento', concluida: 'Concluída' }[estado] ?? 'Pendente';
+  if (tarefa.dia !== dia) situacao = estado === 'andamento' ? 'Em andamento, atrasada' : 'Atrasada';
+
+  const item = el('li', '', estado === 'concluida' ? 'feita' : '');
+  const texto = el('div');
+  texto.append(el('strong', titulo), el('span', `${minutos} min · ${situacao}`));
+  const acoes = el('div', '', 'acoes');
+  const acao = (nome, classe, mudar) => {
+    const botao = el('button', nome, classe);
+    botao.type = 'button';
+    botao.setAttribute('aria-label', `${nome}: ${titulo}`);
+    botao.addEventListener('click', () => {
+      const posicao = tarefas.indexOf(tarefa);
+      mudar();
+      mostrarPlano();
+      salvarTarefas();
+      // A lista foi refeita: devolve o foco ao mesmo ponto para quem usa teclado.
+      const linha = $('plano-lista').children[Math.min(posicao, tarefas.length - 1)];
+      (linha?.querySelector('button') ?? $('plano-titulo')).focus({ preventScroll: true });
+    });
+    acoes.append(botao);
+  };
+  if (estado === 'andamento') acao('Concluir', '', () => { tarefa.estado = 'concluida'; tarefa.dia = dia; });
+  else if (estado !== 'concluida') acao('Iniciar', '', () => { tarefa.estado = 'andamento'; });
+  acao('Remover', 'discreto', () => { tarefas = tarefas.filter((t) => t !== tarefa); });
+
+  item.append(texto, acoes);
+  return item;
+}
+
+$('plano-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const titulo = $('plano-titulo').value.trim();
+  if (!titulo) return;
+  tarefas.push({ titulo, minutos: Number($('plano-minutos').value), estado: 'pendente', dia: hoje() });
+  $('plano-titulo').value = '';
+  $('plano-titulo').focus();
+  mostrarPlano();
+  salvarTarefas();
+});
+
+/* Início */
+
+montarMenu('menu-lateral', TELAS);
+montarMenu('menu-inferior', [...TELAS.filter((t) => t.barra), MAIS]);
+montarMenu('menu-mais', TELAS.filter((t) => !t.barra), true);
+montarMenu('atalhos', ATALHOS.map((rota) => TELAS.find((t) => t.rota === rota)), true);
+window.addEventListener('hashchange', () => abrirTela(true));
+abrirTela(false);

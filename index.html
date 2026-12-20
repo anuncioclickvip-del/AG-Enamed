@@ -4,54 +4,147 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AG-Enamed — IA Médica & Preparação ENAMED/ENARE</title>
+  <script>
+    // Aplica o tema salvo antes da primeira pintura.
+    try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'auto'; } catch {}
+  </script>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1 class="logo">AG-Enamed</h1>
-      <p class="subtitle">
-      IA Médica &amp; Preparação ENAMED / ENARE — Foco em Protocolos Brasileiros (PCDT / Ministério da Saúde)
-      </p>
+  <nav class="lateral" aria-label="Menu principal">
+    <a class="marca" href="#/inicio">AG-Enamed</a>
+    <ul id="menu-lateral"></ul>
+  </nav>
+
+  <div class="pagina">
+    <header class="topo">
+      <a class="marca" href="#/inicio">AG-Enamed</a>
+      <div class="tema">
+        <label for="tema">Tema</label>
+        <select id="tema">
+          <option value="auto">Automático</option>
+          <option value="claro">Claro</option>
+          <option value="escuro">Escuro</option>
+        </select>
+      </div>
     </header>
 
-    <div class="modes">
-      <div class="card">
-        <strong>Estudo / ENAMED</strong>
-        <span>Resolução comentada, conceitos-chave e revisão rápida para provas.</span>
-      </div>
-      <div class="card">
-        <strong>Caso Clínico / Internato</strong>
-        <span>Raciocínio clínico passo a passo com foco na prática brasileira.</span>
-      </div>
-      <div class="card">
-        <strong>Buscar Diretriz / Protocolo</strong>
-        <span>Consulta estruturada com referência a protocolos nacionais.</span>
-      </div>
-    </div>
+    <main>
+      <section id="tela-inicio" class="tela">
+        <div>
+          <h1 id="saudacao" tabindex="-1">Olá!</h1>
+          <p>Sua central de preparação para o ENAMED.</p>
+        </div>
 
-    <section class="chat" aria-labelledby="chat-title">
-      <h2 id="chat-title">Pergunte ao Tutor</h2>
-      <div id="chat-log"></div>
-      <form id="chat-form">
-        <label for="chat-input">Sua dúvida, questão ou caso clínico</label>
-        <textarea id="chat-input" maxlength="8000" required aria-describedby="chat-aviso"></textarea>
-        <label for="chat-mode">Formato da resposta</label>
-        <select id="chat-mode">
-          <option value="resumido">Resumido</option>
-          <option value="detalhado">Detalhado</option>
-        </select>
-        <p id="chat-aviso">Não inclua nome, CPF ou prontuário de pacientes reais. <a href="/privacidade">Política de Privacidade</a></p>
-        <button id="chat-send" type="submit">Enviar pergunta</button>
-        <p id="chat-status" role="status"></p>
-      </form>
-    </section>
+        <div class="card">
+          <h2>Índice de prontidão</h2>
+          <p class="valor">Dados insuficientes</p>
+          <p>O índice só aparecerá quando houver questões respondidas suficientes e um método de cálculo publicado. Ele não é uma previsão de aprovação.</p>
+        </div>
 
-    <footer>
-      <div class="badge">Base pronta — próximo passo: Firebase + Worker</div>
-      <p class="footer">Ferramenta de apoio ao estudo médico. Não substitui avaliação ou prescrição profissional.</p>
+        <dl class="grade metricas">
+          <div class="card"><dt>Questões respondidas</dt><dd>Sem dados ainda</dd></div>
+          <div class="card"><dt>Tempo de estudo</dt><dd>Sem dados ainda</dd></div>
+          <div class="card"><dt>Sequência de dias</dt><dd>Sem dados ainda</dd></div>
+          <div class="card"><dt>Taxa de acertos</dt><dd>Sem dados ainda</dd></div>
+        </dl>
+
+        <div class="card">
+          <h2>Seu plano de hoje</h2>
+          <p id="plano-resumo" role="status"></p>
+          <progress id="plano-progresso" aria-label="Progresso do plano de hoje" value="0" max="1" hidden></progress>
+          <ul id="plano-lista"></ul>
+          <form id="plano-form">
+            <div>
+              <label for="plano-titulo">Nova tarefa</label>
+              <input id="plano-titulo" type="text" maxlength="120" required autocomplete="off" />
+            </div>
+            <div>
+              <label for="plano-minutos">Duração (minutos)</label>
+              <input id="plano-minutos" type="number" min="5" max="600" step="5" value="30" required />
+            </div>
+            <button type="submit">Adicionar tarefa</button>
+          </form>
+          <p class="nota" id="plano-nota">As tarefas ficam salvas só neste aparelho.</p>
+        </div>
+
+        <div class="card">
+          <h2>Recomendação da IA</h2>
+          <p>Ainda não há dados para recomendar um assunto. As recomendações dependem das suas respostas no banco de questões, que está em preparação.</p>
+          <a class="botao" href="#/tutor">Perguntar ao Tutor</a>
+        </div>
+
+        <div>
+          <h2>Acesso rápido</h2>
+          <ul id="atalhos" class="grade"></ul>
+        </div>
+      </section>
+
+      <section id="tela-tutor" class="tela" hidden>
+        <div>
+          <h1 tabindex="-1">Tutor IA</h1>
+          <p>IA Médica &amp; Preparação ENAMED / ENARE, com foco em protocolos brasileiros (PCDT / Ministério da Saúde).</p>
+        </div>
+
+        <div class="grade">
+          <div class="card">
+            <strong>Estudo / ENAMED</strong>
+            <span>Resolução comentada, conceitos-chave e revisão rápida para provas.</span>
+          </div>
+          <div class="card">
+            <strong>Caso Clínico / Internato</strong>
+            <span>Raciocínio clínico passo a passo com foco na prática brasileira.</span>
+          </div>
+          <div class="card">
+            <strong>Buscar Diretriz / Protocolo</strong>
+            <span>Consulta estruturada com referência a protocolos nacionais.</span>
+          </div>
+        </div>
+
+        <section class="chat" aria-labelledby="chat-title">
+          <h2 id="chat-title">Pergunte ao Tutor</h2>
+          <div id="chat-log"></div>
+          <form id="chat-form">
+            <label for="chat-input">Sua dúvida, questão ou caso clínico</label>
+            <textarea id="chat-input" maxlength="8000" required aria-describedby="chat-aviso"></textarea>
+            <label for="chat-mode">Formato da resposta</label>
+            <select id="chat-mode">
+              <option value="resumido">Resumido</option>
+              <option value="detalhado">Detalhado</option>
+            </select>
+            <p id="chat-aviso">Não inclua nome, CPF ou prontuário de pacientes reais. <a href="/privacidade">Política de Privacidade</a></p>
+            <button id="chat-send" type="submit">Enviar pergunta</button>
+            <p id="chat-status" role="status"></p>
+          </form>
+        </section>
+      </section>
+
+      <section id="tela-breve" class="tela" hidden>
+        <h1 id="breve-titulo" tabindex="-1"></h1>
+        <div class="card">
+          <p class="valor">Em breve</p>
+          <p id="breve-descricao"></p>
+          <a class="botao" href="#/inicio">Voltar para o Início</a>
+        </div>
+      </section>
+
+      <section id="tela-mais" class="tela" hidden>
+        <h1 tabindex="-1">Mais</h1>
+        <ul id="menu-mais" class="grade"></ul>
+      </section>
+    </main>
+
+    <footer class="rodape">
+      <p>Ferramenta de apoio ao estudo médico. Não substitui avaliação ou prescrição profissional.</p>
+      <p>Plataforma independente, sem vínculo com o Inep. <a href="/privacidade">Política de Privacidade</a></p>
     </footer>
   </div>
+
+  <nav class="inferior" aria-label="Menu do celular">
+    <ul id="menu-inferior"></ul>
+  </nav>
+
+  <script type="module" src="/app.js"></script>
   <script type="module" src="/chat.js"></script>
 </body>
 </html>
