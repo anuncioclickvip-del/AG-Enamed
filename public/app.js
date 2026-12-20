@@ -88,22 +88,46 @@ $('tema').addEventListener('change', ({ target }) => {
   try { localStorage.setItem('tema', target.value); } catch { /* vale só nesta visita */ }
 });
 
-/* Plano do dia: { titulo, minutos, estado: 'pendente' | 'andamento' | 'concluida', dia } */
+/* Plano do dia: { id, titulo, minutos, estado: 'pendente' | 'andamento' | 'concluida', dia, criadaEm } */
 
 const CHAVE_PLANO = 'plano';
+const NOTA_LOCAL = $('plano-nota').textContent;
+const NOTA_CONTA = 'As tarefas ficam salvas na sua conta.';
+let salvarNaConta = null; // definido enquanto houver login com a conta acessível
+let falhaNaConta = false; // mantém o aviso até a próxima mudança
 let tarefas = lerTarefas();
 
-// Ponto único de leitura e gravação, para trocar por Firestore quando houver login.
+// Sem login, o plano fica no aparelho; com login, na conta (plano.js).
 function lerTarefas() {
   try {
     const salvas = JSON.parse(localStorage.getItem(CHAVE_PLANO));
-    return Array.isArray(salvas) ? salvas.filter((t) => t && typeof t.titulo === 'string' && t.minutos > 0) : [];
+    return Array.isArray(salvas) ? validas(salvas) : [];
   } catch {
     return [];
   }
 }
 
+// Mesmos campos, na mesma ordem, para poder comparar listas. Tarefas antigas ganham id.
+function validas(lista) {
+  return lista
+    .filter((t) => t && typeof t.titulo === 'string' && t.minutos > 0)
+    .map((t, i) => ({
+      id: t.id ?? crypto.randomUUID(),
+      titulo: t.titulo,
+      minutos: t.minutos,
+      estado: t.estado,
+      dia: t.dia,
+      criadaEm: t.criadaEm ?? i,
+    }))
+    .sort((a, b) => a.criadaEm - b.criadaEm);
+}
+
 function salvarTarefas() {
+  if (salvarNaConta) {
+    falhaNaConta = false;
+    salvarNaConta(tarefas);
+    return;
+  }
   try {
     localStorage.setItem(CHAVE_PLANO, JSON.stringify(tarefas));
   } catch {
@@ -116,10 +140,14 @@ function hoje() {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
+// Tarefas não concluídas de outros dias continuam na lista, como atrasadas.
+function doDia(lista) {
+  return lista.filter((t) => t.dia === hoje() || t.estado !== 'concluida');
+}
+
 function mostrarPlano() {
   const dia = hoje();
-  // Tarefas não concluídas de outros dias continuam na lista, como atrasadas.
-  tarefas = tarefas.filter((t) => t.dia === dia || t.estado !== 'concluida');
+  tarefas = doDia(tarefas);
   const feitas = tarefas.filter((t) => t.estado === 'concluida').length;
 
   $('plano-resumo').textContent = tarefas.length
@@ -167,12 +195,74 @@ $('plano-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const titulo = $('plano-titulo').value.trim();
   if (!titulo) return;
-  tarefas.push({ titulo, minutos: Number($('plano-minutos').value), estado: 'pendente', dia: hoje() });
+  tarefas.push({
+    id: crypto.randomUUID(),
+    titulo,
+    minutos: Number($('plano-minutos').value),
+    estado: 'pendente',
+    dia: hoje(),
+    criadaEm: Date.now(),
+  });
   $('plano-titulo').value = '';
   $('plano-titulo').focus();
   mostrarPlano();
   salvarTarefas();
 });
+
+/* Plano na conta */
+
+function receberDaConta(lista, salvar, semConexao) {
+  const daConta = validas(lista);
+  let todas = daConta;
+
+  if (!salvarNaConta) {
+    // Acabou de entrar: leva para a conta o que estava só neste aparelho.
+    salvarTarefas();
+    const ids = new Set(daConta.map((t) => t.id));
+    const novas = tarefas.filter((t) => !ids.has(t.id));
+    todas = validas([...daConta, ...novas]);
+    salvarNaConta = salvar;
+    if (tarefas.length) {
+      // Depois que esta função devolver a lista da conta, grava só a diferença.
+      queueMicrotask(async () => {
+        if (await salvar(todas) && salvarNaConta === salvar) {
+          try { localStorage.removeItem(CHAVE_PLANO); } catch { /* armazenamento bloqueado */ }
+        }
+      });
+    }
+  }
+
+  if (!falhaNaConta) {
+    $('plano-nota').textContent = semConexao
+      ? 'Sem conexão: mantenha a página aberta para salvar as mudanças na sua conta.'
+      : NOTA_CONTA;
+  }
+  todas = doDia(todas);
+  if (JSON.stringify(todas) !== JSON.stringify(tarefas)) {
+    tarefas = todas;
+    mostrarPlano();
+  }
+  return daConta;
+}
+
+function usarAparelho() {
+  if (!salvarNaConta) return;
+  salvarNaConta = null;
+  falhaNaConta = false;
+  $('plano-nota').textContent = NOTA_LOCAL;
+  tarefas = lerTarefas();
+  mostrarPlano();
+}
+
+// Importação dinâmica: se o Firebase falhar, a navegação e o plano no aparelho continuam.
+import('./plano.js').then(({ conectarConta }) => conectarConta({
+  aoReceber: receberDaConta,
+  aoSair: usarAparelho,
+  aoFalhar: () => {
+    falhaNaConta = true;
+    $('plano-nota').textContent = 'Não foi possível salvar a última mudança na sua conta. Tente de novo.';
+  },
+})).catch((erro) => console.error('Plano', erro));
 
 /* Início */
 
