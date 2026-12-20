@@ -114,8 +114,7 @@
         <h2>3. Dados coletados</h2>
         <ul>
           <li><strong>Login Google (Firebase Authentication):</strong> nome, endereço de e-mail e foto de perfil.</li>
-          <li><strong>Uso da plataforma (Cloud Firestore):</strong> histórico de estudos, perguntas enviadas ao agente de IA, preferências e status da assinatura.</li>
-          <li><strong>Pagamentos (Mercado Pago):</strong> o processamento financeiro ocorre diretamente no Mercado Pago. O AG-Enamed não armazena o número completo do cartão de crédito.</li>
+          <li><strong>Uso da plataforma (Cloud Firestore):</strong> com login, as tarefas do seu plano de estudos (título, duração, situação, data e momento de criação).</li>
           <li><strong>Plano do dia e tema:</strong> sem login, as tarefas do plano, inclusive as concluídas em dias anteriores, ficam salvas apenas no navegador. Com login, elas são salvas na sua conta (Cloud Firestore), inclusive as que já estavam no aparelho. O tema escolhido fica salvo apenas no navegador.</li>
         </ul>
       </section>
@@ -126,14 +125,14 @@
         <ul>
           <li>autenticação segura;</li>
           <li>personalização dos estudos;</li>
-          <li>controle de assinatura;</li>
           <li>melhoria da experiência na plataforma.</li>
         </ul>
       </section>
 
       <section>
         <h2>5. Inteligência Artificial e terceiros</h2>
-        <p>As perguntas enviadas ao agente podem ser processadas via proxy seguro (Cloudflare Worker), utilizando a API do Google Gemini com busca na web (<em lang="en">grounding</em>).</p>
+        <p>As perguntas enviadas ao agente são processadas via proxy seguro (Cloudflare Worker), utilizando a API do Google Gemini com busca na web (<em lang="en">grounding</em>).</p>
+        <p>Para manter o contexto, cada pergunta segue com as mensagens recentes da conversa. A conversa não é salva na sua conta do AG-Enamed e some da tela ao recarregar ou fechar a página.</p>
         <p>O Tutor exige login. A cada pergunta, o proxy confere o seu login com o Google; o comprovante de login não é enviado ao Gemini.</p>
         <p><strong>Recomendação:</strong> não insira nas consultas dados pessoais sensíveis de pacientes reais, como nomes, CPF ou prontuários.</p>
       </section>
