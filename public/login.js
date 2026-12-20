@@ -52,6 +52,7 @@ function mostrarConta(user) {
   const nome = user?.displayName || user?.email || '';
   $('conta-nome').textContent = user ? nome.split(' ')[0] : 'Entrar';
   $('conta').setAttribute('aria-label', user ? `Conta de ${nome}` : 'Entrar');
+  mostrarEmail(user?.email ?? '');
   $('login-titulo').textContent = user ? 'Sua conta' : 'Entrar no AG-Enamed';
   $('login-conta').textContent = user ? [user.displayName, user.email].filter(Boolean).join(' · ') : '';
   $('login-conta').hidden = !user;
@@ -63,6 +64,14 @@ function mostrarConta(user) {
     esperar(false);
     modal.close();
   }
+}
+
+function mostrarEmail(email) {
+  const linha = $('conta-email');
+  if (!linha) return; // index.html antigo, ainda em cache
+  linha.textContent = email;
+  linha.title = email; // e-mail longo aparece cortado
+  linha.hidden = !email;
 }
 
 function esperar(ativo, texto = '') {

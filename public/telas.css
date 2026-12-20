@@ -1,5 +1,17 @@
 /* Telas novas: só usa as variáveis de cor de style.css */
 
+/* E-mail da conta no cabeçalho: última linha no celular, ao lado do botão no PC */
+#conta-email {
+  flex-basis: 100%;
+  order: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .formulario { display: grid; gap: 1.25rem; }
 .bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco); }
 #perfil-entrar, #editor-entrar { margin-top: 0.75rem; }
@@ -18,4 +30,8 @@
   .formulario .inteira { grid-column: 1 / -1; }
   .formulario .acoes { flex-wrap: wrap; }
   .lista li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}
+
+@media (min-width: 1024px) {
+  #conta-email { flex: 0 1 auto; order: 2; max-width: 22rem; }
 }
