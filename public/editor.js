@@ -434,6 +434,8 @@ async function verificarAcesso(depois) {
     acesso = novo;
     const liberado = acesso.admin || acesso.escreve || acesso.revisa;
     $('perfil-equipe').hidden = !liberado;
+    const atalho = $('perfil-contas'); // não existe no index.html antigo, ainda em cache
+    if (atalho) atalho.hidden = !acesso.admin;
     if (liberado) await depois();
     else avisar('Esta área é só para a equipe editorial. Peça o acesso ao administrador, com o código que está no seu Perfil.');
   } catch (erro) {
@@ -443,8 +445,14 @@ async function verificarAcesso(depois) {
 }
 
 // As leituras só começam quando a pessoa abre o Perfil ou a Área editorial.
+// #/editor/contas abre direto o painel de contas, só para o admin.
 function aoNavegar() {
-  if (!acesso && /^#\/(perfil|editor)\b/.test(location.hash)) verificarAcesso(() => abrirLista());
+  const contas = () => acesso.admin && location.hash === '#/editor/contas';
+  if (acesso) {
+    if (contas()) abrirContas().catch((erro) => { console.error('Contas', erro); avisar(FALHA); });
+  } else if (/^#\/(perfil|editor)\b/.test(location.hash)) {
+    verificarAcesso(() => (contas() ? abrirContas() : abrirLista()));
+  }
 }
 
 function aoMudarConta(user) {
@@ -475,7 +483,10 @@ async function iniciar() {
     console.error('Contas', erro);
     avisar(FALHA);
   }));
-  $('contas-voltar').addEventListener('click', () => abrirLista());
+  $('contas-voltar').addEventListener('click', () => {
+    if (location.hash === '#/editor/contas') history.replaceState(null, '', '#/editor');
+    abrirLista();
+  });
   import('./contas.js').then(({ iniciarPainel }) => iniciarPainel()).catch((erro) => console.error('Contas', erro));
   $('equipe-form').addEventListener('submit', salvarMembro);
   $('editor-entrar').addEventListener('click', () => abrirLogin());

@@ -15,6 +15,7 @@
 .formulario { display: grid; gap: 1.25rem; }
 .bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco); }
 #perfil-entrar, #editor-entrar { margin-top: 0.75rem; }
+#perfil-equipe .acoes { margin-top: 0.75rem; }
 #tela-editor textarea { min-height: 7rem; resize: vertical; }
 #tela-editor h3 { margin-top: 1.25rem; color: var(--destaque); font-size: 1.1em; }
 #tela-editor article label { display: block; margin-top: 1.5rem; }

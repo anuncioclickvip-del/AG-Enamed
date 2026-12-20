@@ -45,7 +45,7 @@ function montarMenu(id, telas, comoCard) {
 }
 
 function abrirTela(focar) {
-  const rota = location.hash.replace(/^#\//, '');
+  const rota = location.hash.replace(/^#\//, '').split('/')[0]; // #/editor/contas abre a Área editorial
   const tela = [...TELAS, MAIS, EDITOR].find((t) => t.rota === rota) ?? TELAS[0];
   // O index.html antigo, ainda em cache, não tem as telas novas.
   const alvo = (tela.pronta && $(`tela-${tela.rota}`)) || $('tela-breve');

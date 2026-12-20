@@ -9,7 +9,7 @@
     try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'auto'; } catch {}
   </script>
   <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/telas.css" />
+  <link rel="stylesheet" href="/telas.css?v=3" />
 </head>
 <body>
   <nav class="lateral" aria-label="Menu principal">
@@ -150,7 +150,10 @@
         <div id="perfil-equipe" class="card" hidden>
           <h2>Área editorial</h2>
           <p>Escreva e revise as questões do AG-Enamed.</p>
-          <a class="botao" href="#/editor">Abrir área editorial</a>
+          <div class="acoes">
+            <a class="botao" href="#/editor">Abrir área editorial</a>
+            <a id="perfil-contas" class="botao" href="#/editor/contas" hidden>Contas e acessos</a>
+          </div>
         </div>
         <p id="perfil-codigo" class="nota" hidden></p>
       </section>
