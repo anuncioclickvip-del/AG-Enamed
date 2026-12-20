@@ -30,10 +30,17 @@ async function contaIsenta(sdk, db) {
   }
 }
 
+// Engrenagem do cabeçalho: só para quem as regras reconhecem como admin.
+function mostrarEngrenagem(admin) {
+  const engrenagem = document.getElementById('admin-engrenagem'); // não existe no index.html antigo
+  if (engrenagem) engrenagem.hidden = !admin;
+}
+
 // Chamado por login.js a cada mudança de conta. Conta uma entrada por página aberta.
 export async function registrarAcesso(user) {
   if (!user?.email) {
     registrado = '';
+    mostrarEngrenagem(false);
     return;
   }
   if (registrado === user.uid) return;
@@ -42,6 +49,7 @@ export async function registrarAcesso(user) {
     const { sdk, db } = await abrirFirestore();
     const ref = sdk.doc(db, 'users', user.uid);
     const [doc, isento] = await Promise.all([sdk.getDocFromServer(ref), contaIsenta(sdk, db)]);
+    mostrarEngrenagem(isento);
     const antes = doc.data()?.conta ?? {};
     const dia = hoje();
     await sdk.setDoc(ref, {

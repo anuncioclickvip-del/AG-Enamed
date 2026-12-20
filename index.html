@@ -9,7 +9,7 @@
     try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'auto'; } catch {}
   </script>
   <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/telas.css?v=3" />
+  <link rel="stylesheet" href="/telas.css?v=4" />
 </head>
 <body>
   <nav class="lateral" aria-label="Menu principal">
@@ -21,6 +21,7 @@
     <header class="topo">
       <a class="marca" href="#/inicio">AG-Enamed</a>
       <button id="conta" class="conta" type="button" aria-haspopup="dialog"><span id="conta-nome">Entrar</span></button>
+      <a id="admin-engrenagem" class="botao-icone" href="#/editor/contas" title="Contas e acessos" aria-label="Contas e acessos" hidden>&#9881;&#xFE0E;</a>
       <p id="conta-email" hidden></p>
       <div class="tema">
         <label for="tema">Tema</label>

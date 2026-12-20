@@ -12,6 +12,22 @@
   white-space: nowrap;
 }
 
+/* Engrenagem do admin no cabeçalho: abre Contas e acessos */
+.botao-icone {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--controle);
+  border-radius: 12px;
+  color: var(--destaque);
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+.botao-icone:hover { background: var(--fundo); }
+
 .formulario { display: grid; gap: 1.25rem; }
 .bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco); }
 #perfil-entrar, #editor-entrar { margin-top: 0.75rem; }
@@ -37,4 +53,5 @@
 
 @media (min-width: 1024px) {
   #conta-email { flex: 0 1 auto; order: 2; max-width: 22rem; }
+  #admin-engrenagem { order: 1; }
 }
