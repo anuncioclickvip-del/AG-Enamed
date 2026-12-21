@@ -1,6 +1,7 @@
 import { abrirLogin, obterToken } from './login.js?v=2'; // mesma versão usada no index.html
 
 const WORKER_URL = 'https://ag-enamed-proxy.anuncioclickvip.workers.dev/chat';
+const LIMITE_URL = WORKER_URL.replace(/\/chat$/, '/limite'); // saldo do dia, sem gastar consulta
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1'; // mesma versão de login.js
 const MAX_HISTORY = 10; // também o número de mensagens guardadas na conta
 const MAX_TEXTO = 8000; // por mensagem guardada, o mesmo limite de firestore.rules
@@ -16,6 +17,10 @@ let conversa = 0; // muda a cada limpeza: respostas de uma conversa apagada são
 let dono; // uid de quem está conversando; undefined até o primeiro aviso do Firebase
 let nuvem = null; // { sdk, db } do Firestore, depois que o Firebase carrega
 let guardada = ''; // última conversa gravada ou lida da conta, para não redesenhar à toa
+let enviando = false; // há uma pergunta em andamento
+let saldo = null; // { maximo, usadas, restantes, renovaEm } vindo do Worker; null quando não há limite a mostrar
+let pedidoSaldo = 0; // respostas antigas do saldo são ignoradas
+let relogioSaldo = null; // destrava o envio depois da meia-noite
 
 // A conversa é de quem estava conectado. Se a conta muda ou a pessoa sai, ela é apagada.
 function limparConversa() {
@@ -24,7 +29,59 @@ function limparConversa() {
   guardada = '';
   log.replaceChildren();
   input.value = '';
-  statusLine.textContent = '';
+  mostrarSaldo(null);
+}
+
+/* Consultas do dia: quem decide é o Worker; aqui só mostra o saldo e trava o botão. */
+
+const esgotado = () => saldo?.restantes === 0;
+
+function textoDoSaldo() {
+  if (!saldo) return '';
+  if (esgotado()) {
+    return `Você usou as ${saldo.maximo} consultas de hoje. Elas voltam à meia-noite (horário de Brasília). Até lá, pratique em Estudar e veja os vídeos da Biblioteca.`;
+  }
+  return `${saldo.restantes === 1 ? 'Resta' : 'Restam'} ${saldo.restantes} de ${saldo.maximo} consultas hoje.`;
+}
+
+// limite: { maximo, usadas, restantes, renovaEm }, ou { isento: true } para os admins.
+function mostrarSaldo(limite) {
+  clearTimeout(relogioSaldo);
+  saldo = Number.isInteger(limite?.maximo) && Number.isInteger(limite.restantes) ? limite : null;
+  button.disabled = enviando || esgotado();
+  statusLine.textContent = textoDoSaldo();
+  const espera = Date.parse(saldo?.renovaEm) - Date.now();
+  if (esgotado() && Number.isFinite(espera)) {
+    relogioSaldo = setTimeout(() => {
+      atualizarSaldo().catch((erro) => console.error('Consultas', erro));
+    }, Math.max(espera, 0) + 5000);
+  }
+}
+
+async function atualizarSaldo() {
+  const meu = ++pedidoSaldo;
+  const uid = dono;
+  if (!uid) {
+    mostrarSaldo(null);
+    return;
+  }
+  const idToken = await obterToken();
+  if (!idToken) return;
+  let data = null;
+  try {
+    const response = await fetch(LIMITE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    });
+    if (response.ok) data = await response.json();
+  } catch (erro) {
+    console.error('Consultas', erro);
+  }
+  if (meu !== pedidoSaldo || uid !== dono || enviando) return;
+  if (data) mostrarSaldo(data.limite);
+  // Sem resposta, o Worker continua barrando; aqui só destrava se o dia já virou.
+  else if (esgotado() && Date.now() >= Date.parse(saldo.renovaEm)) mostrarSaldo(null);
 }
 
 // Últimas mensagens em users/{uid}/estado/tutor, para continuar em outro aparelho.
@@ -40,13 +97,13 @@ async function guardarConversa(uid) {
 // Ao entrar e ao voltar para a aba: traz o que a pessoa conversou em outro aparelho.
 async function recuperarConversa() {
   const uid = dono;
-  if (!nuvem || !uid || button.disabled) return;
+  if (!nuvem || !uid || enviando) return;
   const minha = conversa;
   const doc = await nuvem.sdk.getDocFromServer(refConversa(uid));
   const mensagens = doc.data()?.mensagens ?? [];
   const texto = JSON.stringify(mensagens);
   // Descarta se a conta mudou, se há uma pergunta em andamento ou se nada mudou.
-  if (minha !== conversa || uid !== dono || button.disabled || texto === guardada) return;
+  if (minha !== conversa || uid !== dono || enviando || texto === guardada) return;
   guardada = texto;
   history.splice(0, history.length, ...mensagens);
   log.replaceChildren();
@@ -65,24 +122,37 @@ async function acompanharConta() {
   ]);
   nuvem = { sdk, db: sdk.getFirestore(getApp()) };
   const recuperar = () => recuperarConversa().catch((erro) => console.error('Tutor', erro));
+  const conferirSaldo = () => atualizarSaldo().catch((erro) => console.error('Consultas', erro));
   onAuthStateChanged(getAuth(getApp()), (user) => {
     const uid = user?.uid ?? null;
     if (dono && uid !== dono) limparConversa(); // entrar pela primeira vez não apaga a pergunta escrita
     dono = uid;
     recuperar();
+    conferirSaldo();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') recuperar();
+    if (document.visibilityState === 'visible') {
+      recuperar();
+      conferirSaldo();
+    }
   });
 }
 
 acompanharConta().catch((erro) => console.error('Tutor', erro));
 
+// Libera o envio, a menos que as consultas do dia tenham acabado.
+function liberar() {
+  enviando = false;
+  button.disabled = esgotado();
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const message = input.value.trim();
-  if (!message || button.disabled) return;
+  if (!message || enviando || esgotado()) return;
 
+  enviando = true;
+  pedidoSaldo++; // o saldo que vem com esta resposta é o mais novo
   button.disabled = true;
   statusLine.textContent = 'O Tutor está preparando a resposta…';
 
@@ -92,12 +162,12 @@ form.addEventListener('submit', async (event) => {
   } catch (error) {
     console.error('Login', error);
     statusLine.textContent = 'Não foi possível conferir o seu login. Verifique sua internet e tente novamente.';
-    button.disabled = false;
+    liberar();
     return;
   }
   if (!idToken) {
     statusLine.textContent = 'Entre com sua conta Google e envie a pergunta de novo.';
-    button.disabled = false;
+    liberar();
     abrirLogin('Para usar o Tutor, entre com sua conta Google. Sua pergunta continua escrita.');
     return;
   }
@@ -116,7 +186,9 @@ form.addEventListener('submit', async (event) => {
     const data = await response.json().catch(() => ({}));
     if (minha !== conversa) return; // a conta mudou durante a espera: a resposta não é desta pessoa
     if (!response.ok || !data.reply) {
-      throw new Error(data.error || 'O Tutor está indisponível no momento. Tente novamente.');
+      const erro = new Error(data.error || 'O Tutor está indisponível no momento. Tente novamente.');
+      erro.limite = data.limite; // 8/8: o Worker manda o saldo junto
+      throw erro;
     }
 
     const answer = addMessage('Tutor AG-Enamed', 'chat-tutor');
@@ -128,17 +200,20 @@ form.addEventListener('submit', async (event) => {
     history.push({ role: 'user', text: message }, { role: 'model', text: data.reply });
     import('./conta.js').then(({ contarConsulta }) => contarConsulta()).catch((erro) => console.error('Consultas', erro));
     if (dono) guardarConversa(dono).catch((erro) => console.error('Tutor', erro));
-    statusLine.textContent = '';
+    mostrarSaldo(data.limite);
     answer.scrollIntoView({ block: 'start' });
   } catch (error) {
     if (minha !== conversa) return;
     question.remove();
     if (!input.value) input.value = message;
-    statusLine.textContent = error instanceof TypeError
-      ? 'Sem conexão com o Tutor. Verifique sua internet e tente novamente.'
-      : error.message;
+    if (error.limite) mostrarSaldo(error.limite);
+    else {
+      statusLine.textContent = error instanceof TypeError
+        ? 'Sem conexão com o Tutor. Verifique sua internet e tente novamente.'
+        : error.message;
+    }
   } finally {
-    button.disabled = false;
+    liberar();
   }
 });
 

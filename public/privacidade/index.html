@@ -139,6 +139,7 @@
         <p>As perguntas enviadas ao agente são processadas via proxy seguro (Cloudflare Worker), utilizando a API do Google Gemini com busca na web (<em lang="en">grounding</em>).</p>
         <p>Para manter o contexto, cada pergunta segue com as mensagens recentes da conversa. Com login, as 10 mensagens mais recentes ficam salvas na sua conta do AG-Enamed, para você continuar em outro aparelho. Ao sair da conta, a conversa some da tela deste aparelho.</p>
         <p>O Tutor exige login. A cada pergunta, o proxy confere o seu login com o Google; o comprovante de login não é enviado ao Gemini.</p>
+        <p>Para aplicar o limite de 8 perguntas por dia, o proxy guarda, no Cloudflare, o identificador da sua conta e quantas perguntas você fez no dia; o contador é substituído a cada novo dia.</p>
         <p><strong>Recomendação:</strong> não insira nas consultas dados pessoais sensíveis de pacientes reais, como nomes, CPF ou prontuários.</p>
         <p>Os vídeos da Biblioteca são exibidos pelo YouTube (Google), no modo de privacidade aprimorada. O vídeo só carrega quando você o abre; a partir daí, o Google recebe dados de navegação, conforme a política de privacidade dele.</p>
       </section>

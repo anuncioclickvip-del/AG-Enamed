@@ -1,3 +1,5 @@
+import { DurableObject } from 'cloudflare:workers';
+
 const MODEL = 'gemini-3.8-flash';
 const MODEL_RESERVA = 'gemini-3.5-flash-lite'; // usado sem busca quando o principal retorna 429
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -13,6 +15,13 @@ const TIMEOUT_MS = 90000;
 const FIREBASE_PROJECT = 'ag-enamed';
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const JWKS_MIN_INTERVAL_MS = 60000;
+
+// Limite diário do Tutor por conta, contado aqui no Worker: o app não consegue alterar.
+const LIMITE_DIARIO = 8;
+const FUSO = 'America/Sao_Paulo';
+// Mesmas contas de isAdmin() em firestore.rules: sem limite diário.
+const ADMINS = ['anuncioclickvip@gmail.com', 'jjoserobertorocharocha@gmail.com'];
+const LIMITE_ESGOTADO = `Você usou as ${LIMITE_DIARIO} consultas de hoje. Elas voltam à meia-noite (horário de Brasília). Até lá, pratique em Estudar e veja os vídeos da Biblioteca.`;
 
 const MODES = {
   resumido: 'O aluno selecionou o formato "Resumido" para esta resposta.',
@@ -44,13 +53,14 @@ const REGRA_SEM_BUSCA = `MODO SEM BUSCA ATIVO: você está sem acesso à web nes
 const AVISO_SEM_BUSCA = '⚠️ Resposta gerada SEM busca na web: o Google recusou a busca nesta tentativa (limite de uso). Conceitos clássicos e fisiopatologia foram mantidos, mas confira doses exatas, atualizações recentes de PCDT/diretrizes (MS, SBC, SBP, FEBRASGO) e calendário vacinal na fonte oficial antes da prova.';
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin');
     const cors = { Vary: 'Origin' };
     if (ALLOWED_ORIGINS.includes(origin)) cors['Access-Control-Allow-Origin'] = origin;
     const json = (data, status = 200) => Response.json(data, { status, headers: cors });
 
-    if (new URL(request.url).pathname !== '/chat') return json({ error: 'Rota não encontrada.' }, 404);
+    const rota = new URL(request.url).pathname;
+    if (rota !== '/chat' && rota !== '/limite') return json({ error: 'Rota não encontrada.' }, 404);
     if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: 'Origem não permitida.' }, 403);
 
     if (request.method === 'OPTIONS') {
@@ -81,29 +91,55 @@ export default {
     }
 
     const message = typeof body?.message === 'string' ? body.message.trim() : '';
-    if (!message) return json({ error: 'Escreva uma pergunta.' }, 400);
+    if (rota === '/chat' && !message) return json({ error: 'Escreva uma pergunta.' }, 400);
     if (message.length > MAX_MESSAGE) {
       return json({ error: `A pergunta passou do limite de ${MAX_MESSAGE} caracteres.` }, 400);
     }
 
-    let uid;
+    let conta;
     try {
-      uid = await verificarLogin(body.idToken);
+      conta = await verificarLogin(body.idToken);
     } catch (error) {
       console.error('Chaves do Google indisponíveis', error);
       return json({ error: 'Não foi possível conferir o seu login agora. Tente novamente em instantes.' }, 503);
     }
-    if (!uid) {
+    if (!conta) {
       return json({ error: 'Entre com sua conta Google para usar o Tutor. Se já entrou, recarregue a página.' }, 401);
+    }
+    const uid = conta.sub;
+    const isento = conta.email_verified === true && ADMINS.includes(conta.email);
+    const dia = diaEmSaoPaulo(new Date());
+    const renovaEm = proximaMeiaNoite(new Date());
+    const contador = isento ? null : env.CONSULTAS_DIA.get(env.CONSULTAS_DIA.idFromName(uid));
+
+    // Só o saldo do dia, sem gastar consulta.
+    if (rota === '/limite') {
+      try {
+        const usadas = isento ? 0 : await contador.ler(dia);
+        return json({ limite: isento ? { isento: true } : saldo(usadas, renovaEm) });
+      } catch (error) {
+        console.error('Contador', error);
+        return json({ error: 'Não foi possível conferir as consultas de hoje. Tente novamente em instantes.' }, 503);
+      }
     }
 
     const instructions = [{ text: SYSTEM_PROMPT }];
     if (Object.hasOwn(MODES, body.mode)) instructions.push({ text: MODES[body.mode] });
 
+    let reservada = false; // a consulta de hoje já foi descontada
+    let respondeu = false;
     try {
       const { success } = await env.LIMITE_POR_CONTA.limit({ key: uid });
       if (!success) {
         return json({ error: 'Você fez muitas perguntas seguidas. Aguarde um minuto e tente de novo.' }, 429);
+      }
+
+      let limite = { isento: true };
+      if (!isento) {
+        const reserva = await contador.reservar(dia, LIMITE_DIARIO, renovaEm.getTime());
+        limite = saldo(reserva.usadas, renovaEm);
+        if (!reserva.ok) return json({ error: LIMITE_ESGOTADO, limite, diario: true }, 429);
+        reservada = true;
       }
 
       const contents = [...parseHistory(body.history), { role: 'user', parts: [{ text: message }] }];
@@ -144,23 +180,30 @@ export default {
       }
 
       const grounding = candidate.groundingMetadata;
+      respondeu = true;
       return json({
         // O aviso vai no próprio texto para aparecer mesmo em páginas com chat.js antigo em cache.
         reply: usadoWeb ? reply : `${reply}\n\n${AVISO_SEM_BUSCA}`,
         usadoWeb,
         sources: parseSources(grounding),
         searchSuggestions: grounding?.searchEntryPoint?.renderedContent ?? '',
+        limite,
       });
     } catch (error) {
       console.error('Falha ao chamar o Gemini', error);
       return error.name === 'TimeoutError'
         ? json({ error: 'A resposta demorou demais. Tente novamente.' }, 504)
         : json({ error: 'O Tutor está indisponível no momento. Tente novamente.' }, 502);
+    } finally {
+      // Erro do Gemini ou do Worker não gasta a consulta do aluno.
+      if (reservada && !respondeu) {
+        ctx.waitUntil(contador.devolver(dia).catch((error) => console.error('Contador', error)));
+      }
     }
   },
 };
 
-// Confere o ID token do Firebase. Devolve o uid, ou null se o login não for válido.
+// Confere o ID token do Firebase. Devolve os dados do token (sub é o uid), ou null se o login não for válido.
 // Só lança erro quando as chaves do Google não puderam ser lidas.
 async function verificarLogin(idToken) {
   if (typeof idToken !== 'string' || idToken.length > 8192) return null;
@@ -192,7 +235,7 @@ async function verificarLogin(idToken) {
   const confere = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5', chave, assinatura, new TextEncoder().encode(`${partes[0]}.${partes[1]}`),
   );
-  return confere ? dados.sub : null;
+  return confere ? dados : null;
 }
 
 function decodeBase64Url(texto) {
@@ -248,4 +291,64 @@ function parseSources(grounding) {
     if (web?.uri) sources.set(web.uri, { title: web.title || web.uri, url: web.uri });
   }
   return [...sources.values()];
+}
+
+/* Limite diário */
+
+// Data de hoje no horário de Brasília, no formato AAAA-MM-DD.
+function diaEmSaoPaulo(data) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(data);
+}
+
+// Diferença do fuso para UTC numa data, como "-03:00". Segue o fuso oficial, mesmo se o horário de verão voltar.
+function deslocamento(data) {
+  const nome = new Intl.DateTimeFormat('en-US', { timeZone: FUSO, timeZoneName: 'longOffset' })
+    .formatToParts(data).find((parte) => parte.type === 'timeZoneName').value;
+  return nome === 'GMT' ? '+00:00' : nome.slice(3);
+}
+
+function proximaMeiaNoite(agora) {
+  const [ano, mes, dia] = diaEmSaoPaulo(agora).split('-').map(Number);
+  const amanha = new Date(Date.UTC(ano, mes - 1, dia + 1)).toISOString().slice(0, 10);
+  return new Date(`${amanha}T00:00:00${deslocamento(new Date(`${amanha}T12:00:00Z`))}`);
+}
+
+function saldo(usadas, renovaEm) {
+  return {
+    maximo: LIMITE_DIARIO,
+    usadas,
+    restantes: Math.max(LIMITE_DIARIO - usadas, 0),
+    renovaEm: renovaEm.toISOString(),
+  };
+}
+
+// Contador de uma conta: { dia, usadas }. Atende um pedido de cada vez, então duas
+// abas enviando juntas não passam do limite. À meia-noite o registro é apagado.
+export class ConsultasDoDia extends DurableObject {
+  async ler(dia) {
+    const uso = await this.ctx.storage.get('uso');
+    return uso?.dia === dia ? uso.usadas : 0;
+  }
+
+  // blockConcurrencyWhile: nenhum outro pedido entra entre ler e gravar.
+  reservar(dia, maximo, renovaEm) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const usadas = await this.ler(dia);
+      if (usadas >= maximo) return { ok: false, usadas };
+      await this.ctx.storage.put('uso', { dia, usadas: usadas + 1 });
+      await this.ctx.storage.setAlarm(renovaEm);
+      return { ok: true, usadas: usadas + 1 };
+    });
+  }
+
+  devolver(dia) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const uso = await this.ctx.storage.get('uso');
+      if (uso?.dia === dia && uso.usadas > 0) await this.ctx.storage.put('uso', { dia, usadas: uso.usadas - 1 });
+    });
+  }
+
+  async alarm() {
+    await this.ctx.storage.deleteAll();
+  }
 }

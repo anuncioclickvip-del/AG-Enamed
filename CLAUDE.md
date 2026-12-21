@@ -57,7 +57,10 @@ Não use Supabase. Não altere `worker/index.js` nem `worker/wrangler.toml`.
 
 - `WORKER_URL`: `https://ag-enamed-proxy.anuncioclickvip.workers.dev/chat` (não mudar)
 - Envio (POST): `{ message, history: [{ role: 'user' | 'model', text }], mode: 'resumido' | 'detalhado', idToken }`
-- Sucesso: `{ reply, usadoWeb, sources: [{ title, url }], searchSuggestions }`
+- Sucesso: `{ reply, usadoWeb, sources: [{ title, url }], searchSuggestions, limite }`
+- `POST /limite` com `{ idToken }`: `{ limite }`, sem gastar consulta
+- `limite`: `{ maximo, usadas, restantes, renovaEm }`, ou `{ isento: true }` para as contas de `isAdmin()`
+- Limite de 8 por dia (fuso `America/Sao_Paulo`): status 429 com `{ error, limite, diario: true }`
 - Erro: `{ error }`, com status 400, 401, 403, 413, 429, 500, 502, 503 ou 504
 
 ## Sincronização da dist

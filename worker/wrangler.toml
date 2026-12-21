@@ -11,3 +11,12 @@ persist = true
 name = "LIMITE_POR_CONTA"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
+
+# Contador diário do Tutor: uma instância por conta (uid).
+[[durable_objects.bindings]]
+name = "CONSULTAS_DIA"
+class_name = "ConsultasDoDia"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ConsultasDoDia"]
