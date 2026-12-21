@@ -13,21 +13,21 @@
   <!-- Fundo arredondado para atalho de celular -->
   <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bgGrad)"/>
 
-  <!-- Haste central -->
-  <rect x="246" y="96" width="20" height="270" rx="10" fill="#F5F8FC"/>
-  <circle cx="256" cy="96" r="24" fill="#40C9A2"/>
+  <!-- Símbolo e nome centralizados (conjunto de y=68 a y=432, centro em 250) -->
+  <g transform="translate(256 256) scale(0.98) translate(-256 -250)">
+    <!-- Asas -->
+    <path d="M246 176 C185 130, 118 134, 72 172 C118 178, 152 198, 174 226 C138 218, 108 224, 88 242 C142 242, 194 232, 246 206 Z" fill="#40C9A2"/>
+    <path d="M266 176 C327 130, 394 134, 440 172 C394 178, 360 198, 338 226 C374 218, 404 224, 424 242 C370 242, 318 232, 266 206 Z" fill="#40C9A2"/>
 
-  <!-- Asas estilizadas -->
-  <path d="M246 176 C185 130, 118 134, 72 172 C118 178, 152 198, 174 226 C138 218, 108 224, 88 242 C142 242, 194 232, 246 206 Z" fill="#40C9A2"/>
-  <path d="M266 176 C327 130, 394 134, 440 172 C394 178, 360 198, 338 226 C374 218, 404 224, 424 242 C370 242, 318 232, 266 206 Z" fill="#40C9A2"/>
+    <!-- Haste central, por cima das asas -->
+    <rect x="246" y="96" width="20" height="270" rx="10" fill="#F5F8FC"/>
+    <circle cx="256" cy="96" r="24" fill="#40C9A2"/>
 
-  <!-- Serpentes entrelaçadas simplificadas -->
-  <path d="M196 246 C236 276, 276 266, 316 300 C276 332, 236 322, 196 356" fill="none" stroke="#F5F8FC" stroke-width="16" stroke-linecap="round"/>
-  <path d="M316 246 C276 276, 236 266, 196 300 C236 332, 276 322, 316 356" fill="none" stroke="url(#accentGrad)" stroke-width="12" stroke-linecap="round"/>
+    <!-- Serpentes entrelaçadas -->
+    <path d="M196 246 C236 276, 276 266, 316 300 C276 332, 236 322, 196 356" fill="none" stroke="#F5F8FC" stroke-width="16" stroke-linecap="round"/>
+    <path d="M316 246 C276 276, 236 266, 196 300 C236 332, 276 322, 316 356" fill="none" stroke="url(#accentGrad)" stroke-width="12" stroke-linecap="round"/>
 
-  <!-- Faixa no ângulo das asas com o nome do app -->
-  <g transform="translate(256 206) rotate(-10)">
-    <rect x="-176" y="-26" width="352" height="52" rx="14" fill="#123B66" stroke="#40C9A2" stroke-width="4"/>
-    <text x="0" y="9" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="30" font-weight="700" letter-spacing="1.2">AG-Enamed</text>
+    <!-- Nome reto, da ponta de uma asa (x=72) à ponta da outra (x=440) -->
+    <text x="72" y="432" textLength="368" lengthAdjust="spacingAndGlyphs" fill="#FFFFFF" font-family="Segoe UI, system-ui, -apple-system, Roboto, sans-serif" font-size="66" font-weight="700">AG-Enamed</text>
   </g>
 </svg>

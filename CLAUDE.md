@@ -20,16 +20,18 @@ Contas e acessos (na Área editorial, só admin). Só para elas, pode:
 
 Ícones e atalho no celular (autorizado em 21/12/2026):
 
-- manter em `public/icons/` o símbolo (`icone.svg`, `favicon.svg`), os PNGs de
-  atalho (192, 512, maskable 512, apple-touch-icon 180), o `favicon.ico` e o
-  `manifest.webmanifest`, só com cores que já existem em `style.css`
+- manter em `public/icons/` o símbolo (`icone.svg`, `favicon.svg`, `simbolo.svg`),
+  os PNGs de atalho (192, 512, maskable 512, apple-touch-icon 180), o `favicon.ico`
+  e o `manifest.webmanifest`, só com cores que já existem em `style.css`; nos ícones
+  quadrados, o símbolo centralizado e o nome "AG-Enamed" reto, de ponta a ponta das
+  asas (`simbolo.svg` fica só com o símbolo)
 - manter no `<head>` do `index.html` só os `<link>` de ícone, apple-touch-icon e
   manifest e as meta tags `theme-color` e `apple-mobile-web-app-title`
 - manter no `<head>` do `index.html` as tags `og:type`, `og:url`, `og:title`,
   `og:description` e `og:image` (com largura e altura); a descrição cita só telas
   prontas
 - nos dois `<a class="marca">` (menu lateral e cabeçalho do celular), o símbolo
-  `/icons/favicon.svg` (28 px, `alt=""`) antes do texto "AG-Enamed", sem outra
+  `/icons/simbolo.svg` (28 px, `alt=""`) antes do texto "AG-Enamed", sem outra
   mudança no menu
 - em `public/app.js`, o título da aba na tela Início é só "AG-Enamed", igual ao `<title>`
 - prévia de link: `public/icons/og-1200x630.png` (fundo #123B66 → #168AAD, asas e
