@@ -9,7 +9,7 @@
     try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'auto'; } catch {}
   </script>
   <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/telas.css?v=6" />
+  <link rel="stylesheet" href="/telas.css?v=7" />
 </head>
 <body>
   <nav class="lateral" aria-label="Menu principal">
@@ -129,6 +129,7 @@
           <h1 tabindex="-1">Questões</h1>
           <p>Modo treino: escolha uma alternativa e confira na hora, com a explicação de cada alternativa.</p>
         </div>
+        <p id="treino-modo" hidden><strong id="treino-modo-texto"></strong> <a href="#/estudar">Ver todas as questões</a></p>
         <form id="treino-filtros" class="card formulario" aria-label="Filtros e busca rápida" hidden>
           <div><label for="treino-area">Área</label><select id="treino-area"><option value="">Todas</option></select></div>
           <div><label for="treino-competencia">Competência</label><select id="treino-competencia"><option value="">Todas</option></select></div>
@@ -160,6 +161,51 @@
           <p id="treino-status" role="status"></p>
           <button id="treino-entrar" type="button" hidden>Entrar</button>
         </div>
+      </section>
+
+      <section id="tela-biblioteca" class="tela" hidden>
+        <div>
+          <h1 tabindex="-1">Biblioteca</h1>
+          <p>Vídeos recomendados pela equipe do AG-Enamed e as questões que você marcou para estudar de novo.</p>
+        </div>
+
+        <section class="bloco" aria-labelledby="biblioteca-videos-titulo">
+          <h2 id="biblioteca-videos-titulo">Vídeos recomendados</h2>
+          <form id="biblioteca-filtros" class="card formulario" aria-label="Filtros e busca de vídeos">
+            <div><label for="biblioteca-area">Área</label><select id="biblioteca-area"><option value="">Todas</option></select></div>
+            <div>
+              <label for="biblioteca-tipo">Tipo</label>
+              <select id="biblioteca-tipo">
+                <option value="">Todos</option>
+                <option value="aula">Aula</option>
+                <option value="revisao">Revisão</option>
+                <option value="prova">Prova</option>
+              </select>
+            </div>
+            <div class="inteira"><label for="biblioteca-busca"><span aria-hidden="true">&#x1F50D;&#xFE0E;</span> Busca rápida nos vídeos carregados</label><input id="biblioteca-busca" type="search" maxlength="100" autocomplete="off" /></div>
+            <div class="inteira"><a id="biblioteca-youtube" class="botao" href="https://www.youtube.com/results?search_query=enamed%20medicina" target="_blank" rel="noopener noreferrer" aria-label="Pesquisar este tema no YouTube (abre em nova aba)">Pesquisar este tema no YouTube</a></div>
+          </form>
+          <div id="biblioteca-player" class="card" hidden>
+            <h3 id="biblioteca-player-titulo" tabindex="-1"></h3>
+            <div id="biblioteca-moldura" class="video-moldura"></div>
+            <p class="nota">Se o vídeo não abrir aqui, <a id="biblioteca-player-link" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">abra no YouTube</a>.</p>
+          </div>
+          <ul id="biblioteca-lista" class="card lista" hidden></ul>
+          <div id="biblioteca-mais"></div>
+          <div>
+            <p id="biblioteca-status" role="status"></p>
+            <button id="biblioteca-entrar" type="button" hidden>Entrar</button>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="biblioteca-revisoes-titulo">
+          <h2 id="biblioteca-revisoes-titulo">Minhas revisões</h2>
+          <p>Treine de novo as questões que você marcou na tela de Questões.</p>
+          <div class="acoes revisoes">
+            <a id="biblioteca-favoritas" class="botao" href="#/estudar/favoritas">Favoritas</a>
+            <a id="biblioteca-revisar" class="botao" href="#/estudar/revisar">Para revisar</a>
+          </div>
+        </section>
       </section>
 
       <section id="tela-perfil" class="tela" hidden>
@@ -217,6 +263,7 @@
             <button id="editor-nova" type="button">Nova questão</button>
             <button id="editor-equipe" class="discreto" type="button">Equipe</button>
             <button id="editor-contas" class="discreto" type="button">Contas e acessos</button>
+            <button id="editor-videos" class="discreto" type="button">Vídeos</button>
           </div>
         </div>
         <div id="editor-conteudo" class="bloco"></div>
@@ -305,6 +352,32 @@
           </div>
           <div id="contas-mais"></div>
           <p class="nota">Acessos e consultas são contados pelo próprio app a partir desta versão. As liberações ficam guardadas, mas o app ainda não bloqueia quem não tem assinatura.</p>
+        </div>
+        <div id="videos-area" class="bloco" hidden>
+          <h2 id="videos-titulo" tabindex="-1">Vídeos da Biblioteca</h2>
+          <form id="videos-form" class="card formulario" aria-labelledby="videos-form-titulo">
+            <h3 id="videos-form-titulo" class="inteira">Novo vídeo</h3>
+            <div class="inteira"><label for="video-link">Link do YouTube</label><input id="video-link" type="text" inputmode="url" maxlength="300" required autocomplete="off" aria-describedby="video-link-ajuda" /><p id="video-link-ajuda" class="nota">Aceita youtube.com/watch?v=…, youtu.be/… e youtube.com/shorts/…</p></div>
+            <div><label for="video-titulo">Título</label><input id="video-titulo" type="text" maxlength="200" required autocomplete="off" /></div>
+            <div><label for="video-assunto">Assunto (opcional)</label><input id="video-assunto" type="text" maxlength="160" autocomplete="off" /></div>
+            <div><label for="video-area">Área</label><select id="video-area" required><option value="">Escolha</option></select></div>
+            <div>
+              <label for="video-tipo">Tipo</label>
+              <select id="video-tipo">
+                <option value="aula">Aula</option>
+                <option value="revisao">Revisão</option>
+                <option value="prova">Prova</option>
+              </select>
+            </div>
+            <label class="marcar inteira"><input id="video-publicado" type="checkbox" checked /> Publicado</label>
+            <div class="acoes inteira">
+              <button type="submit">Salvar vídeo</button>
+              <button id="video-cancelar" class="discreto" type="button" hidden>Cancelar edição</button>
+              <button id="videos-voltar" class="discreto" type="button">Voltar para a lista</button>
+            </div>
+          </form>
+          <ul id="videos-lista" class="card lista" hidden></ul>
+          <div id="videos-mais"></div>
         </div>
         <div>
           <p id="editor-status" role="status"></p>

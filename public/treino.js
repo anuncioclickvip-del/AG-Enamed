@@ -14,13 +14,22 @@ const MARCAS = [
   ['treino-revisar', 'cadernoDeErros', 'Questão marcada para revisar.'],
 ];
 
+// #/estudar/favoritas e #/estudar/revisar: só as questões marcadas, vindas da Biblioteca.
+const MODOS = {
+  favoritas: ['favorita', 'Suas questões favoritas.', 'Você ainda não marcou nenhuma questão como favorita.'],
+  revisar: ['cadernoDeErros', 'Suas questões para revisar.', 'Você ainda não marcou nenhuma questão para revisar.'],
+};
+
 const $ = (id) => document.getElementById(id);
 const form = $('treino-questao');
+const emEstudar = () => /^#\/estudar(\/(favoritas|revisar))?$/.test(location.hash);
+const modo = () => MODOS[location.hash.match(/^#\/estudar\/(favoritas|revisar)$/)?.[1]] ?? null;
+const chave = () => `${uid}|${location.hash}`; // a lista muda com a conta e com o modo
 
 let sdk;
 let db;
 let uid = null;
-let carregadoPara = null; // uid cuja lista já foi pedida
+let carregadoPara = null; // chave() da lista já pedida
 let pedidoLista = 0; // respostas antigas da lista são ignoradas
 let pedidoQuestao = 0; // idem, para a questão aberta
 let questoes = []; // [{ id, q }] na ordem do servidor
@@ -80,21 +89,43 @@ async function carregar(continuar = false) {
     form.hidden = true;
     $('treino-progresso-area').hidden = true;
   }
-  carregadoPara = uid;
+  carregadoPara = chave();
+  const marcadas = modo();
+  if ($('treino-modo')) { // não existe no index.html da Fase 1, ainda em cache
+    $('treino-modo').hidden = !marcadas;
+    $('treino-modo-texto').textContent = marcadas?.[1] ?? '';
+  }
+  $('treino-area').parentElement.hidden = Boolean(marcadas);
+  $('treino-competencia').parentElement.hidden = Boolean(marcadas);
   $('treino-mais').replaceChildren();
   avisar('Carregando questões…');
   try {
-    const filtros = [sdk.where('status', '==', 'revisada')];
-    if ($('treino-area').value) filtros.push(sdk.where('area', '==', $('treino-area').value));
-    if ($('treino-competencia').value) filtros.push(sdk.where('competencia', '==', $('treino-competencia').value));
-    const { docs } = await sdk.getDocsFromServer(sdk.query(
-      sdk.collection(db, 'questoes'),
-      ...filtros,
-      ...(ultimo ? [sdk.startAfter(ultimo)] : []),
-      sdk.limit(PAGINA),
-    ));
+    let docs;
+    let novas;
+    if (marcadas) {
+      // As marcações do aluno e, para cada uma, a questão (inclusive as já retiradas).
+      ({ docs } = await sdk.getDocsFromServer(sdk.query(
+        sdk.collection(db, 'users', uid, 'questoes'),
+        sdk.where(marcadas[0], '==', true),
+        ...(ultimo ? [sdk.startAfter(ultimo)] : []),
+        sdk.limit(PAGINA),
+      )));
+      const lidas = await Promise.allSettled(docs.map((d) => sdk.getDocFromServer(sdk.doc(db, 'questoes', d.id))));
+      novas = lidas.filter((r) => r.status === 'fulfilled' && r.value.exists()).map((r) => ({ id: r.value.id, q: r.value.data() }));
+    } else {
+      const filtros = [sdk.where('status', '==', 'revisada')];
+      if ($('treino-area').value) filtros.push(sdk.where('area', '==', $('treino-area').value));
+      if ($('treino-competencia').value) filtros.push(sdk.where('competencia', '==', $('treino-competencia').value));
+      ({ docs } = await sdk.getDocsFromServer(sdk.query(
+        sdk.collection(db, 'questoes'),
+        ...filtros,
+        ...(ultimo ? [sdk.startAfter(ultimo)] : []),
+        sdk.limit(PAGINA),
+      )));
+      novas = docs.map((d) => ({ id: d.id, q: d.data() }));
+    }
     if (meu !== pedidoLista) return;
-    questoes.push(...docs.map((d) => ({ id: d.id, q: d.data() })));
+    questoes.push(...novas);
     ultimo = docs.length === PAGINA ? docs.at(-1) : null;
     $('treino-mais').replaceChildren(...(ultimo ? [botao('Carregar mais questões', () => carregar(true), 'discreto')] : []));
     filtrar(continuar);
@@ -120,9 +151,9 @@ function filtrar(manter = false) {
   if (!visiveis.length) {
     pedidoQuestao++;
     form.hidden = true;
-    avisar(questoes.length
-      ? 'Nenhuma questão carregada tem esse texto.'
-      : 'Ainda não há questões publicadas com esses filtros.');
+    let vazio = modo()?.[2] ?? 'Ainda não há questões publicadas com esses filtros.';
+    if (questoes.length) vazio = 'Nenhuma questão carregada tem esse texto.';
+    avisar(vazio);
     return;
   }
   avisar('');
@@ -179,6 +210,11 @@ async function mostrar(focar = false) {
     $(caixa).disabled = true; // até ler as marcações da conta
   }
   inicio = Date.now();
+  // Questão retirada abre pelo histórico ou pelas marcações, mas as regras não aceitam nova resposta.
+  if (q.status === 'retirada') {
+    $('treino-checar').disabled = true;
+    avisar('Esta questão foi retirada e não pode mais ser respondida.');
+  }
   if (focar) $('treino-titulo').focus();
 
   try {
@@ -305,7 +341,7 @@ async function marcar(caixa, campo, aviso) {
 /* Conta e navegação */
 
 function aoNavegar() {
-  if (uid && carregadoPara !== uid && location.hash === '#/estudar') carregar();
+  if (uid && emEstudar() && carregadoPara !== chave()) carregar();
 }
 
 function aoMudarConta(user) {

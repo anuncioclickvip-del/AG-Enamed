@@ -9,7 +9,7 @@ O visual atual (layout, cores, menus e temas claro, escuro e automático) não m
 
 Telas autorizadas: Cadastro/Perfil acadêmico, Diagnóstico, Questões, Favoritos,
 Caderno de erros, Histórico, Área editorial, Simulados e relatório, Desempenho,
-Meu plano/calendário, Flashcards, Conquistas, Seus dados (no Perfil) e
+Meu plano/calendário, Flashcards, Conquistas, Biblioteca, Seus dados (no Perfil) e
 Contas e acessos (na Área editorial, só admin). Só para elas, pode:
 
 - acrescentar em `index.html` as seções e o `<link>` de `telas.css`

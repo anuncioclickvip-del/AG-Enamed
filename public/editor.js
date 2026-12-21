@@ -50,6 +50,7 @@ function limpar() {
   form.hidden = true;
   $('equipe-area').hidden = true;
   $('contas-area').hidden = true;
+  if ($('videos-area')) $('videos-area').hidden = true; // não existe no index.html antigo
   $('editor-filtros').hidden = true;
   conteudo.replaceChildren();
 }
@@ -84,6 +85,7 @@ async function abrirLista(aviso = '') {
   $('editor-nova').hidden = !acesso.escreve;
   $('editor-equipe').hidden = !acesso.admin;
   $('editor-contas').hidden = !acesso.admin;
+  if ($('editor-videos')) $('editor-videos').hidden = !acesso.admin;
   const lista = el('ul', '', 'card lista');
   const mais = el('div');
   conteudo.append(lista, mais);
@@ -407,6 +409,14 @@ async function abrirContas() {
   await abrirPainel({ sdk, db, uid: acesso.uid, avisar, gravar, el, botao });
 }
 
+/* Vídeos da Biblioteca (só admin): o cadastro fica em videos.js */
+
+async function abrirVideos() {
+  limpar();
+  const { abrirPainel } = await import('./videos.js');
+  await abrirPainel({ sdk, db, uid: acesso.uid, avisar, gravar, el, botao });
+}
+
 /* Acesso */
 
 // Só o admin consegue listar a equipe: a resposta das regras diz quem é admin.
@@ -488,6 +498,14 @@ async function iniciar() {
     abrirLista();
   });
   import('./contas.js').then(({ iniciarPainel }) => iniciarPainel()).catch((erro) => console.error('Contas', erro));
+  if ($('editor-videos')) {
+    $('editor-videos').addEventListener('click', () => abrirVideos().catch((erro) => {
+      console.error('Vídeos', erro);
+      avisar(FALHA);
+    }));
+    $('videos-voltar').addEventListener('click', () => abrirLista());
+    import('./videos.js').then(({ iniciarPainel }) => iniciarPainel()).catch((erro) => console.error('Vídeos', erro));
+  }
   $('equipe-form').addEventListener('submit', salvarMembro);
   $('editor-entrar').addEventListener('click', () => abrirLogin());
 

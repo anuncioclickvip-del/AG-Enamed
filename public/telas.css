@@ -43,7 +43,7 @@
 #contas-linhas .acoes, #contas-linhas td button { margin-top: 0.25rem; }
 #contas-linhas code { font-size: 0.85em; }
 /* Questões no modo treino */
-#tela-estudar input[type="radio"], #tela-estudar input[type="checkbox"] {
+#tela-estudar input[type="radio"], .marcar input[type="checkbox"] {
   width: 1.25rem;
   height: 1.25rem;
   min-height: 0;
@@ -79,6 +79,21 @@
 #treino-referencias h3 { margin-top: 1rem; color: var(--destaque); font-size: 1em; }
 #treino-referencias ul { padding-left: 1.25rem; }
 #tela-estudar button:disabled { opacity: 0.6; cursor: not-allowed; }
+#treino-modo { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+
+/* Biblioteca */
+.video-moldura {
+  margin-top: 1rem;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--fundo);
+}
+.video-moldura iframe { display: block; width: 100%; height: 100%; border: 0; }
+#biblioteca-player-titulo { color: var(--destaque); font-size: 1.15em; }
+#biblioteca-player .nota { margin-top: 0.75rem; }
+.revisoes { margin-top: 1rem; }
 
 .lista { list-style: none; }
 .lista li { display: grid; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--borda); }

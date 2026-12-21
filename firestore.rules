@@ -470,6 +470,25 @@ service cloud.firestore {
       }
     }
 
+    /* ---------- Biblioteca: vídeos curados pelo admin ---------- */
+
+    // O aluno só vê o que está publicado: a consulta precisa filtrar publicado == true.
+    match /biblioteca/{videoId} {
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.publicado == true);
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['titulo', 'area', 'assunto', 'tipo', 'youtubeId', 'publicado', 'atualizadoEm'])
+        && textoAte(request.resource.data.titulo, 200)
+        && request.resource.data.area in areasDaMatriz()
+        && (!('assunto' in request.resource.data) || textoAte(request.resource.data.assunto, 160))
+        && request.resource.data.tipo in ['aula', 'revisao', 'prova']
+        && request.resource.data.youtubeId is string
+        && request.resource.data.youtubeId.matches('[A-Za-z0-9_-]{11}')
+        && request.resource.data.publicado is bool
+        && request.resource.data.atualizadoEm == request.time;
+      allow delete: if isAdmin();
+    }
+
     /* ---------- Assinatura: só leitura pelo app ---------- */
 
     // Gravada apenas pelo serviço de pagamento (Admin SDK). Nem o admin altera pelo app.

@@ -9,7 +9,7 @@ const TELAS = [
   { rota: 'tutor', nome: 'Tutor IA', barra: true, pronta: true, descricao: 'Tire dúvidas, entenda questões e treine casos clínicos.' },
   { rota: 'plano', nome: 'Meu plano', descricao: 'Plano de estudos que se adapta ao seu tempo, objetivo e desempenho.' },
   { rota: 'desempenho', nome: 'Desempenho', descricao: 'Evolução por área e mapa das suas dificuldades.' },
-  { rota: 'biblioteca', nome: 'Biblioteca', descricao: 'Resumos, mapas mentais, flashcards, diretrizes e referências.' },
+  { rota: 'biblioteca', nome: 'Biblioteca', pronta: true, descricao: 'Vídeos recomendados por área e suas questões favoritas e para revisar.' },
   { rota: 'conquistas', nome: 'Conquistas', descricao: 'Metas, sequência de dias e medalhas.' },
   { rota: 'perfil', nome: 'Perfil', pronta: true, descricao: 'Seus dados acadêmicos, objetivo e preferências.' },
 ];
@@ -267,6 +267,7 @@ import('./plano.js').then(({ conectarConta }) => conectarConta({
   },
 })).catch((erro) => console.error('Plano', erro));
 import('./perfil.js').catch((erro) => console.error('Perfil', erro));
+if ($('tela-biblioteca')) import('./biblioteca.js').catch((erro) => console.error('Biblioteca', erro));
 if ($('tela-estudar')) import('./treino.js').catch((erro) => console.error('Questões', erro));
 if ($('tela-editor')) import('./editor.js').catch((erro) => console.error('Área editorial', erro));
 

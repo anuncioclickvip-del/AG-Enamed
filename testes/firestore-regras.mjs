@@ -373,6 +373,30 @@ await conferir('outro aluno gravar a conversa', false, conversar(BIA, mensagens(
 await conferir('admin ler a conversa', false, lerEm(ADMIN, TUTOR));
 await conferir('sem login ler a conversa', false, lerEm(null, TUTOR));
 
+// Biblioteca de vídeos.
+const VIDEO = { titulo: 'Sepse no adulto', area: 'clinica-medica', tipo: 'aula', youtubeId: 'abcDEF123_-', publicado: true };
+const salvarVideo = (token, dados, caminho = 'biblioteca/v1') => gravarEm(token, caminho, dados, undefined, ['atualizadoEm']);
+const publicados = (token) => chamar(token, 'POST', `${BASE}:runQuery`, { structuredQuery: { from: [{ collectionId: 'biblioteca' }],
+  where: { fieldFilter: { field: { fieldPath: 'publicado' }, op: 'EQUAL', value: valor(true) } } } });
+await conferir('admin cadastrar vídeo', true, salvarVideo(ADMIN, VIDEO));
+await conferir('admin cadastrar vídeo com assunto', true, salvarVideo(ADMIN, { ...VIDEO, assunto: 'Choque séptico' }, 'biblioteca/v3'));
+await conferir('admin cadastrar rascunho', true, salvarVideo(ADMIN, { ...VIDEO, publicado: false }, 'biblioteca/v2'));
+await conferir('aluno ler vídeo publicado', true, lerEm(ANA, 'biblioteca/v1'));
+await conferir('aluno ler rascunho', false, lerEm(ANA, 'biblioteca/v2'));
+await conferir('admin ler rascunho', true, lerEm(ADMIN, 'biblioteca/v2'));
+await conferir('sem login ler vídeo', false, lerEm(null, 'biblioteca/v1'));
+await conferir('aluno listar publicados', true, publicados(ANA));
+await conferir('aluno listar sem filtro', false, listar(ANA, 'biblioteca'));
+await conferir('aluno cadastrar vídeo', false, salvarVideo(ANA, VIDEO, 'biblioteca/v9'));
+await conferir('editor cadastrar vídeo', false, salvarVideo(EDITOR, VIDEO, 'biblioteca/v9'));
+await conferir('id do YouTube inválido', false, salvarVideo(ADMIN, { ...VIDEO, youtubeId: 'curto' }, 'biblioteca/v9'));
+await conferir('área inventada', false, salvarVideo(ADMIN, { ...VIDEO, area: 'dermatologia' }, 'biblioteca/v9'));
+await conferir('tipo inventado', false, salvarVideo(ADMIN, { ...VIDEO, tipo: 'podcast' }, 'biblioteca/v9'));
+await conferir('campo a mais no vídeo', false, salvarVideo(ADMIN, { ...VIDEO, url: 'https://exemplo.com' }, 'biblioteca/v9'));
+await conferir('vídeo sem hora do servidor', false, gravarEm(ADMIN, 'biblioteca/v9', { ...VIDEO, atualizadoEm: horas(1) }));
+await conferir('aluno excluir vídeo', false, apagarEm(ANA, 'biblioteca/v1'));
+await conferir('admin excluir vídeo', true, apagarEm(ADMIN, 'biblioteca/v2'));
+
 // Exclusão pelo próprio aluno.
 const ANA_AGORA = login('ana', { auth_time: AGORA });
 const DELA = ['users/ana/questoes/q1', T1, S1, 'users/ana/revisoes/f1', DIA, TUTOR, 'users/ana'];
