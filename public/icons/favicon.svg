@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="AG-Enamed">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#123B66"/>
+      <stop offset="100%" stop-color="#168AAD"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Versão só com o símbolo, para tamanhos pequenos (aba do navegador) -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+
+  <g transform="translate(256 256) scale(1.18) translate(-256 -218)">
+    <!-- Haste central -->
+    <rect x="243" y="96" width="26" height="270" rx="13" fill="#F5F8FC"/>
+    <circle cx="256" cy="94" r="28" fill="#40C9A2"/>
+
+    <!-- Asas -->
+    <path d="M246 176 C185 130, 118 134, 72 172 C118 178, 152 198, 174 226 C138 218, 108 224, 88 242 C142 242, 194 232, 246 206 Z" fill="#40C9A2"/>
+    <path d="M266 176 C327 130, 394 134, 440 172 C394 178, 360 198, 338 226 C374 218, 404 224, 424 242 C370 242, 318 232, 266 206 Z" fill="#40C9A2"/>
+
+    <!-- Serpentes, traço mais grosso para continuar visível em 16 px -->
+    <path d="M196 246 C236 276, 276 266, 316 300 C276 332, 236 322, 196 356" fill="none" stroke="#F5F8FC" stroke-width="24" stroke-linecap="round"/>
+    <path d="M316 246 C276 276, 236 266, 196 300 C236 332, 276 322, 316 356" fill="none" stroke="#40C9A2" stroke-width="20" stroke-linecap="round"/>
+  </g>
+</svg>

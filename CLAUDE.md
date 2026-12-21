@@ -18,6 +18,14 @@ Contas e acessos (na Área editorial, só admin). Só para elas, pode:
 - criar arquivos `.js` em `public/` que montem o conteúdo dessas telas
 - em `public/app.js`, marcar essas telas como prontas, tratar suas rotas e carregar seus arquivos
 
+Ícones e atalho no celular (autorizado em 21/12/2026):
+
+- manter em `public/icons/` o símbolo (`icone.svg`, `favicon.svg`), os PNGs de
+  atalho (192, 512, maskable 512, apple-touch-icon 180), o `favicon.ico` e o
+  `manifest.webmanifest`, só com cores que já existem em `style.css`
+- manter no `<head>` do `index.html` só os `<link>` de ícone, apple-touch-icon e
+  manifest e as meta tags `theme-color` e `apple-mobile-web-app-title`
+
 Toda tela nova funciona nos três temas, no celular, no computador e por teclado, com
 os estados carregando, vazio, erro e sem login. Nunca mostre dados fictícios.
 
@@ -65,7 +73,7 @@ Não use Supabase. Não altere `worker/index.js` nem `worker/wrangler.toml`.
 
 ## Sincronização da dist
 
-- Sem build e sem cópia geral de `public/`. Copie byte a byte só os arquivos alterados e autorizados (`.js`, `telas.css`, `index.html`, Termos e Política de Privacidade), quando necessário, e confira com `cmp`.
+- Sem build e sem cópia geral de `public/`. Copie byte a byte só os arquivos alterados e autorizados (`.js`, `telas.css`, `index.html`, Termos, Política de Privacidade, `public/icons/` para `dist/icons/` e `favicon.ico` também para `dist/favicon.ico`), quando necessário, e confira com `cmp`.
 - `login.js?v=2` e `chat.js?v=2` ficam como estão: outros arquivos importam `login.js` com esse número. Mantenha os `.js` compatíveis com as versões em cache (até 1 hora), inclusive com o `index.html` antigo.
 
 ## Antes de editar
