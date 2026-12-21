@@ -11,6 +11,13 @@
   <meta name="theme-color" content="#123B66" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0A1B2C" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-title" content="AG-Enamed" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ag-enamed.web.app/" />
+  <meta property="og:title" content="AG-Enamed — IA Médica & Preparação ENAMED/ENARE" />
+  <meta property="og:description" content="Questões com explicação de todas as alternativas, Tutor com IA e vídeos recomendados para estudar para o ENAMED." />
+  <meta property="og:image" content="https://ag-enamed.web.app/icons/icone-maskable-512.png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
   <script>
     // Aplica o tema salvo antes da primeira pintura.
     try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'auto'; } catch {}
@@ -20,13 +27,13 @@
 </head>
 <body>
   <nav class="lateral" aria-label="Menu principal">
-    <a class="marca" href="#/inicio">AG-Enamed</a>
+    <a class="marca" href="#/inicio"><img src="/icons/favicon.svg" alt="" width="28" height="28" style="vertical-align: middle; margin-right: 0.5rem;" />AG-Enamed</a>
     <ul id="menu-lateral"></ul>
   </nav>
 
   <div class="pagina">
     <header class="topo">
-      <a class="marca" href="#/inicio">AG-Enamed</a>
+      <a class="marca" href="#/inicio"><img src="/icons/favicon.svg" alt="" width="28" height="28" style="vertical-align: middle; margin-right: 0.5rem;" />AG-Enamed</a>
       <button id="conta" class="conta" type="button" aria-haspopup="dialog"><span id="conta-nome">Entrar</span></button>
       <a id="admin-engrenagem" class="botao-icone" href="#/editor/contas" title="Contas e acessos" aria-label="Contas e acessos" hidden>&#9881;&#xFE0E;</a>
       <button id="topo-sair" class="discreto" type="button" hidden>Sair</button>

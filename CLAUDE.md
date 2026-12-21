@@ -25,6 +25,12 @@ Contas e acessos (na Área editorial, só admin). Só para elas, pode:
   `manifest.webmanifest`, só com cores que já existem em `style.css`
 - manter no `<head>` do `index.html` só os `<link>` de ícone, apple-touch-icon e
   manifest e as meta tags `theme-color` e `apple-mobile-web-app-title`
+- manter no `<head>` do `index.html` as tags `og:type`, `og:url`, `og:title`,
+  `og:description` e `og:image` (com largura e altura); a descrição cita só telas
+  prontas
+- nos dois `<a class="marca">` (menu lateral e cabeçalho do celular), o símbolo
+  `/icons/favicon.svg` (28 px, `alt=""`) antes do texto "AG-Enamed", sem outra
+  mudança no menu
 
 Toda tela nova funciona nos três temas, no celular, no computador e por teclado, com
 os estados carregando, vazio, erro e sem login. Nunca mostre dados fictícios.
