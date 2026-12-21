@@ -28,6 +28,9 @@
 }
 .botao-icone:hover { background: var(--fundo); }
 
+/* Sair no cabeçalho, ao lado do nome da conta */
+#topo-sair { width: auto; padding: 0.6rem 1.25rem; }
+
 .formulario { display: grid; gap: 1.25rem; }
 .bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco); }
 #perfil-entrar, #editor-entrar { margin-top: 0.75rem; }
@@ -38,7 +41,7 @@
 #tela-editor article .acoes, .lista + .formulario { margin-top: 1.5rem; }
 .texto-longo { white-space: pre-wrap; }
 #contas-linhas .acoes, #contas-linhas td button { margin-top: 0.25rem; }
-#contas-linhas code { font-size: 0.85em; overflow-wrap: anywhere; }
+#contas-linhas code { font-size: 0.85em; }
 .lista { list-style: none; }
 .lista li { display: grid; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--borda); }
 .lista li:last-child { border-bottom: 0; }
@@ -53,5 +56,9 @@
 
 @media (min-width: 1024px) {
   #conta-email { flex: 0 1 auto; order: 2; max-width: 22rem; }
-  #admin-engrenagem { order: 1; }
+  #admin-engrenagem, #topo-sair { order: 1; }
+  /* Contas e acessos: a tabela inteira cabe na tela, sem rolar para o lado */
+  #contas-area table { width: 100%; font-size: 0.8125rem; }
+  #contas-area th, #contas-area td { min-width: 0; padding: 0.4rem 0.5rem; overflow-wrap: anywhere; }
+  #contas-linhas button { min-height: 2.25rem; padding: 0.2rem 0.6rem; }
 }

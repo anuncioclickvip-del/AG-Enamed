@@ -23,30 +23,30 @@ export async function abrirPainel(ferramentas, aviso = '') {
   await Promise.all([carregarResumo(), carregarLista($('contas-email').value, aviso)]);
 }
 
+const CARTOES = ['acessos-hoje', 'contas-hoje', 'contas-total', 'assinantes', 'liberacoes'];
+
+// Cada cartão carrega sozinho: uma consulta que falhe não apaga as outras.
 async function carregarResumo() {
   const { sdk, db } = F;
-  for (const id of ['acessos-hoje', 'contas-hoje', 'contas-total', 'assinantes', 'liberacoes']) $(`contas-${id}`).textContent = '…';
-  try {
-    const [hojeAgg, total, assinantes, liberacoes] = await Promise.all([
-      sdk.getAggregateFromServer(
-        sdk.query(sdk.collection(db, 'users'), sdk.where('conta.dia', '==', hoje())),
-        { acessos: sdk.sum('conta.acessosHoje'), contas: sdk.count() },
-      ),
-      sdk.getCountFromServer(sdk.collection(db, 'users')),
-      sdk.getCountFromServer(sdk.query(sdk.collection(db, 'assinaturas'), sdk.where('validaAte', '>', sdk.Timestamp.now()))),
-      sdk.getDocsFromServer(sdk.collection(db, 'liberacoes')),
-    ]);
-    if (!aberto()) return;
-    const agora = Date.now();
-    $('contas-acessos-hoje').textContent = hojeAgg.data().acessos;
-    $('contas-contas-hoje').textContent = hojeAgg.data().contas;
-    $('contas-contas-total').textContent = total.data().count;
-    $('contas-assinantes').textContent = assinantes.data().count;
-    $('contas-liberacoes').textContent = liberacoes.docs.filter((d) => fimDaLiberacao(d.data()) > agora).length;
-  } catch (erro) {
-    console.error('Contas', erro);
-    for (const id of ['acessos-hoje', 'contas-hoje', 'contas-total', 'assinantes', 'liberacoes']) $(`contas-${id}`).textContent = 'Erro';
-  }
+  for (const id of CARTOES) $(`contas-${id}`).textContent = '…';
+  const mostrar = (ids, consulta, valores) => consulta.then((r) => {
+    if (aberto()) valores(r).forEach((v, i) => { $(`contas-${ids[i]}`).textContent = v; });
+  }, (erro) => {
+    console.error('Contas', ids.join(', '), erro);
+    if (aberto()) for (const id of ids) $(`contas-${id}`).textContent = 'Erro';
+  });
+  const agora = Date.now();
+  await Promise.all([
+    // Soma no aparelho: sum() filtrado por outro campo exige índice composto, que o projeto não tem.
+    mostrar(['acessos-hoje', 'contas-hoje'],
+      sdk.getDocsFromServer(sdk.query(sdk.collection(db, 'users'), sdk.where('conta.dia', '==', hoje()))),
+      ({ docs }) => [docs.reduce((total, d) => total + (d.data()?.conta?.acessosHoje ?? 0), 0), docs.length]),
+    mostrar(['contas-total'], sdk.getCountFromServer(sdk.collection(db, 'users')), (r) => [r.data().count]),
+    mostrar(['assinantes'], sdk.getCountFromServer(sdk.query(sdk.collection(db, 'assinaturas'),
+      sdk.where('validaAte', '>', sdk.Timestamp.now()))), (r) => [r.data().count]),
+    mostrar(['liberacoes'], sdk.getDocsFromServer(sdk.collection(db, 'liberacoes')),
+      ({ docs }) => [docs.filter((d) => fimDaLiberacao(d.data()) > agora).length]),
+  ]);
 }
 
 async function carregarLista(busca = '', aviso = '', continuar = false) {
@@ -117,12 +117,21 @@ function linha(uid, dados, assinatura, liberacao) {
   celula(`${consultas.dia === hoje() ? consultas.hoje : 0} hoje`, `${consultas.total ?? 0} no total`);
   celula(status);
   celula(validade ? validade.toLocaleDateString('pt-BR') : '—', validade ? origem : '');
-  celula(el('code', uid));
+  const codigo = el('code', uid.length > 12 ? `${uid.slice(0, 6)}…${uid.slice(-4)}` : uid);
+  codigo.title = uid;
+  celula(codigo, botao('Copiar', () => copiarUid(uid), 'discreto', `UID de ${conta.email ?? uid}`));
   const acoes = celula('');
   if (!conta.isento) {
     for (const dias of [30, 365]) acoes.append(botao(`+${dias} dias`, () => liberar(uid, conta.email ?? uid, dias), 'discreto', conta.email ?? uid));
   }
   return tr;
+}
+
+function copiarUid(uid) {
+  (navigator.clipboard?.writeText(uid) ?? Promise.reject()).then(
+    () => F.avisar('UID copiado.'),
+    () => F.avisar(`Não foi possível copiar. UID completo: ${uid}`),
+  );
 }
 
 async function liberar(uid, quem, dias) {

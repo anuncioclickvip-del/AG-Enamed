@@ -36,8 +36,33 @@ function mostrarEngrenagem(admin) {
   if (engrenagem) engrenagem.hidden = !admin;
 }
 
+// Sair no cabeçalho. Entrar continua no botão da conta, que mostra "Entrar" sem login.
+function mostrarSair(logado) {
+  const botao = document.getElementById('topo-sair'); // não existe no index.html antigo
+  if (!botao) return;
+  botao.hidden = !logado;
+  if (botao.dataset.pronto) return;
+  botao.dataset.pronto = '1';
+  botao.addEventListener('click', async () => {
+    botao.disabled = true;
+    try {
+      const [{ getApp }, { getAuth, signOut }] = await Promise.all([
+        import(`${SDK}/firebase-app.js`),
+        import(`${SDK}/firebase-auth.js`),
+      ]);
+      await signOut(getAuth(getApp())); // login.js atualiza o cabeçalho pela mudança de conta
+    } catch (erro) {
+      console.error('Sair', erro);
+      alert('Não foi possível sair. Tente de novo.');
+    } finally {
+      botao.disabled = false;
+    }
+  });
+}
+
 // Chamado por login.js a cada mudança de conta. Conta uma entrada por página aberta.
 export async function registrarAcesso(user) {
+  mostrarSair(Boolean(user));
   if (!user?.email) {
     registrado = '';
     mostrarEngrenagem(false);
