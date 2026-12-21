@@ -16,6 +16,12 @@ const quando = (data) => (data ? data.toLocaleString('pt-BR', { dateStyle: 'shor
 const fimDaLiberacao = (l) => (l ? new Date(l.inicio.toMillis() + l.dias * DIA_MS) : null);
 const aberto = () => !$('contas-area').hidden;
 
+// No celular o aviso fica abaixo da tabela: rola até ele para mostrar o resultado.
+function mostrarResultado(texto) {
+  F.avisar(texto);
+  if (texto) $('editor-status').scrollIntoView({ block: 'nearest' });
+}
+
 export async function abrirPainel(ferramentas, aviso = '') {
   F = ferramentas;
   $('contas-area').hidden = false;
@@ -80,10 +86,12 @@ async function carregarLista(busca = '', aviso = '', continuar = false) {
     ultimo = !email && docs.length === PAGINA ? docs.at(-1) : null;
     $('contas-mais').replaceChildren(...(ultimo ? [F.botao('Mostrar mais', () => carregarLista('', '', true), 'discreto')] : []));
     const vazio = email ? `Nenhuma conta com o e-mail ${email}. A conta aparece aqui depois de entrar no app.` : 'Nenhum acesso registrado ainda.';
-    F.avisar(aviso || ($('contas-linhas').children.length ? '' : vazio));
+    const texto = aviso || ($('contas-linhas').children.length ? '' : vazio);
+    if (aviso || email) mostrarResultado(texto); // resultado de uma ação ou de uma busca
+    else F.avisar(texto);
   } catch (erro) {
     console.error('Contas', erro);
-    if (meu === pedido) F.avisar('Não foi possível carregar as contas. Verifique sua internet e recarregue a página.');
+    if (meu === pedido) mostrarResultado('Não foi possível carregar as contas. Verifique sua internet e recarregue a página.');
   }
 }
 
@@ -129,8 +137,8 @@ function linha(uid, dados, assinatura, liberacao) {
 
 function copiarUid(uid) {
   (navigator.clipboard?.writeText(uid) ?? Promise.reject()).then(
-    () => F.avisar('UID copiado.'),
-    () => F.avisar(`Não foi possível copiar. UID completo: ${uid}`),
+    () => mostrarResultado('UID copiado.'),
+    () => mostrarResultado(`Não foi possível copiar. UID completo: ${uid}`),
   );
 }
 

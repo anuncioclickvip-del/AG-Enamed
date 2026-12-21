@@ -15,6 +15,12 @@ let editando = null; // id do vídeo aberto no formulário
 
 const aberto = () => !$('videos-area').hidden;
 
+// No celular o aviso fica abaixo da lista: rola até ele para mostrar o resultado.
+function mostrarResultado(texto) {
+  F.avisar(texto);
+  if (texto) $('editor-status').scrollIntoView({ block: 'nearest' });
+}
+
 // Aceita youtube.com/watch?v=, youtu.be/, youtube.com/shorts/ (com ou sem https, www ou m.).
 export function extrairYoutubeId(texto) {
   let url;
@@ -66,10 +72,11 @@ async function carregarLista(continuar = false, aviso = '') {
     $('videos-lista').hidden = !$('videos-lista').children.length;
     ultimo = docs.length === PAGINA ? docs.at(-1) : null;
     $('videos-mais').replaceChildren(...(ultimo ? [F.botao('Mostrar mais', () => carregarLista(true), 'discreto')] : []));
-    F.avisar(aviso || ($('videos-lista').children.length ? '' : 'Nenhum vídeo cadastrado ainda.'));
+    if (aviso) mostrarResultado(aviso);
+    else F.avisar($('videos-lista').children.length ? '' : 'Nenhum vídeo cadastrado ainda.');
   } catch (erro) {
     console.error('Vídeos', erro);
-    if (meu === pedido) F.avisar('Não foi possível carregar os vídeos. Verifique sua internet e recarregue a página.');
+    if (meu === pedido) mostrarResultado('Não foi possível carregar os vídeos. Verifique sua internet e recarregue a página.');
   }
 }
 
@@ -109,8 +116,8 @@ async function salvar(event) {
   const { sdk, db } = F;
   const youtubeId = extrairYoutubeId($('video-link').value.trim());
   if (!youtubeId) {
-    F.avisar('Link do YouTube inválido. Use um link de youtube.com/watch, youtu.be ou youtube.com/shorts.');
-    $('video-link').focus();
+    mostrarResultado('Link do YouTube inválido. Use um link de youtube.com/watch, youtu.be ou youtube.com/shorts.');
+    $('video-link').focus({ preventScroll: true });
     return;
   }
   const assunto = $('video-assunto').value.trim();
@@ -124,7 +131,7 @@ async function salvar(event) {
     ...(assunto && { assunto }),
   };
   if (!dados.titulo || !dados.area) {
-    F.avisar('Preencha o título e a área.');
+    mostrarResultado('Preencha o título e a área.');
     return;
   }
   const novo = !editando;

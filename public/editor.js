@@ -40,6 +40,12 @@ function botao(nome, acao, classe, rotulo) {
 }
 
 const avisar = (texto) => { $('editor-status').textContent = texto; };
+
+// Resultado de uma gravação: no celular o aviso fica abaixo da lista, então a tela rola até ele.
+function mostrarResultado(texto) {
+  avisar(texto);
+  $('editor-status').scrollIntoView({ block: 'nearest' });
+}
 const ref = (...caminho) => sdk.doc(db, ...caminho);
 
 function limpar() {
@@ -61,13 +67,13 @@ async function gravar(acao, falha) {
   const botoes = [...document.querySelectorAll('#tela-editor button')].filter((b) => !b.disabled);
   for (const b of botoes) b.disabled = true;
   avisar('Salvando…');
-  const relogio = setTimeout(() => avisar('Sem conexão: mantenha a página aberta para salvar.'), ESPERA_MS);
+  const relogio = setTimeout(() => mostrarResultado('Sem conexão: mantenha a página aberta para salvar.'), ESPERA_MS);
   try {
     await acao();
     return acesso?.uid === uid; // falso se a pessoa saiu da conta durante a espera
   } catch (erro) {
     console.error('Área editorial', erro);
-    if (acesso?.uid === uid) avisar(falha);
+    if (acesso?.uid === uid) mostrarResultado(falha);
     return false;
   } finally {
     clearTimeout(relogio);

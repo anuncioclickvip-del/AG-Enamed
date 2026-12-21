@@ -31,6 +31,11 @@
 /* Sair no cabeçalho, ao lado do nome da conta */
 #topo-sair { width: auto; padding: 0.6rem 1.25rem; }
 
+/* Nome da conta no celular: um nome longo não empurra a engrenagem para outra linha */
+@media (max-width: 768px) {
+  .topo > .conta { max-width: 6.5rem; }
+}
+
 .formulario { display: grid; gap: 1.25rem; }
 .bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco); }
 #perfil-entrar, #editor-entrar { margin-top: 0.75rem; }
@@ -98,6 +103,11 @@
 .lista { list-style: none; }
 .lista li { display: grid; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--borda); }
 .lista li:last-child { border-bottom: 0; }
+
+/* Contas e acessos no celular: o e-mail quebra e as colunas seguintes aparecem ao lado */
+@media (max-width: 768px) {
+  #contas-area td { overflow-wrap: anywhere; }
+}
 
 @media (min-width: 769px) {
   .formulario { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
