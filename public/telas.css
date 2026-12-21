@@ -42,6 +42,44 @@
 .texto-longo { white-space: pre-wrap; }
 #contas-linhas .acoes, #contas-linhas td button { margin-top: 0.25rem; }
 #contas-linhas code { font-size: 0.85em; }
+/* Questões no modo treino */
+#tela-estudar input[type="radio"], #tela-estudar input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin-top: 0.2rem;
+  padding: 0;
+  accent-color: var(--controle);
+}
+#treino-alternativas { display: grid; gap: 0.75rem; margin-top: 1.25rem; border: 0; }
+#treino-alternativas legend { margin-bottom: 0.5rem; font-weight: 700; }
+.alternativa {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.35rem 0.75rem;
+  align-items: start;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.alternativa:hover, .alternativa:has(input:checked) { border-color: var(--controle); }
+.alternativa:has(input:checked) { background: var(--fundo); }
+.alternativa:has(input:disabled) { cursor: default; }
+.alternativa .selo-resposta, .alternativa .explicacao { grid-column: 2; }
+.selo-resposta { color: var(--destaque); font-weight: 700; }
+/* Certa e errada não dependem só da cor: borda contínua ou tracejada e o selo em texto */
+.alternativa.certa { border: 3px solid var(--destaque); }
+.alternativa.errada { border: 3px dashed var(--controle); }
+.marcar { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; font-weight: 400; cursor: pointer; }
+.marcar input { margin-top: 0; }
+#treino-questao .acoes { margin-top: 1.25rem; }
+#treino-veredito:not(:empty) { margin-top: 1.25rem; color: var(--destaque); font-size: 1.1em; font-weight: 700; }
+#treino-referencias h3 { margin-top: 1rem; color: var(--destaque); font-size: 1em; }
+#treino-referencias ul { padding-left: 1.25rem; }
+#tela-estudar button:disabled { opacity: 0.6; cursor: not-allowed; }
+
 .lista { list-style: none; }
 .lista li { display: grid; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--borda); }
 .lista li:last-child { border-bottom: 0; }

@@ -9,7 +9,7 @@
     try { document.documentElement.dataset.tema = localStorage.getItem('tema') || 'auto'; } catch {}
   </script>
   <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/telas.css?v=5" />
+  <link rel="stylesheet" href="/telas.css?v=6" />
 </head>
 <body>
   <nav class="lateral" aria-label="Menu principal">
@@ -122,6 +122,44 @@
             <p id="chat-status" role="status"></p>
           </form>
         </section>
+      </section>
+
+      <section id="tela-estudar" class="tela" hidden>
+        <div>
+          <h1 tabindex="-1">Questões</h1>
+          <p>Modo treino: escolha uma alternativa e confira na hora, com a explicação de cada alternativa.</p>
+        </div>
+        <form id="treino-filtros" class="card formulario" aria-label="Filtros e busca rápida" hidden>
+          <div><label for="treino-area">Área</label><select id="treino-area"><option value="">Todas</option></select></div>
+          <div><label for="treino-competencia">Competência</label><select id="treino-competencia"><option value="">Todas</option></select></div>
+          <div class="inteira"><label for="treino-busca">Busca rápida nas questões carregadas</label><input id="treino-busca" type="search" maxlength="100" autocomplete="off" /></div>
+        </form>
+        <div id="treino-progresso-area" hidden>
+          <p id="treino-contagem"></p>
+          <progress id="treino-progresso" aria-labelledby="treino-contagem" value="0" max="1"></progress>
+        </div>
+        <form id="treino-questao" class="card" aria-labelledby="treino-titulo" hidden>
+          <h2 id="treino-titulo" tabindex="-1">Questão</h2>
+          <p id="treino-meta" class="nota"></p>
+          <p id="treino-enunciado" class="texto-longo"></p>
+          <fieldset id="treino-alternativas"><legend>Alternativas</legend></fieldset>
+          <div class="acoes">
+            <label class="marcar"><input id="treino-favorita" type="checkbox" /> Favoritar</label>
+            <label class="marcar"><input id="treino-revisar" type="checkbox" /> Marcar para revisar</label>
+          </div>
+          <p id="treino-veredito" role="status"></p>
+          <div id="treino-referencias"></div>
+          <div class="acoes">
+            <button id="treino-checar" type="submit">Checar resposta</button>
+            <button id="treino-voltar" class="discreto" type="button">Voltar</button>
+            <button id="treino-proxima" class="discreto" type="button">Próxima</button>
+          </div>
+        </form>
+        <div id="treino-mais"></div>
+        <div>
+          <p id="treino-status" role="status"></p>
+          <button id="treino-entrar" type="button" hidden>Entrar</button>
+        </div>
       </section>
 
       <section id="tela-perfil" class="tela" hidden>

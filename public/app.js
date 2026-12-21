@@ -4,7 +4,7 @@
 // Telas sem `pronta` abrem a página "Em breve".
 const TELAS = [
   { rota: 'inicio', nome: 'Início', barra: true, pronta: true },
-  { rota: 'estudar', nome: 'Estudar', barra: true, descricao: 'Questões por área e assunto, com correção imediata e explicação de todas as alternativas.' },
+  { rota: 'estudar', nome: 'Estudar', barra: true, pronta: true, descricao: 'Questões por área e assunto, com correção imediata e explicação de todas as alternativas.' },
   { rota: 'simulados', nome: 'Simulados', barra: true, descricao: 'Provas completas com tempo, correção ao final e relatório de desempenho.' },
   { rota: 'tutor', nome: 'Tutor IA', barra: true, pronta: true, descricao: 'Tire dúvidas, entenda questões e treine casos clínicos.' },
   { rota: 'plano', nome: 'Meu plano', descricao: 'Plano de estudos que se adapta ao seu tempo, objetivo e desempenho.' },
@@ -267,6 +267,7 @@ import('./plano.js').then(({ conectarConta }) => conectarConta({
   },
 })).catch((erro) => console.error('Plano', erro));
 import('./perfil.js').catch((erro) => console.error('Perfil', erro));
+if ($('tela-estudar')) import('./treino.js').catch((erro) => console.error('Questões', erro));
 if ($('tela-editor')) import('./editor.js').catch((erro) => console.error('Área editorial', erro));
 
 /* Início */
