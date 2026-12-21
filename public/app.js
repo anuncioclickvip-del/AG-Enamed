@@ -70,6 +70,11 @@ function abrirTela(focar) {
   if (tela === TELAS[0]) {
     $('saudacao').textContent = saudacao();
     mostrarPlano();
+    // Início fica com a URL limpa (https://ag-enamed.web.app/), boa para compartilhar.
+    // replaceState não recarrega nem dispara hashchange; os links #/inicio continuam funcionando.
+    if (/^#\/?(inicio)?$/.test(location.hash)) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
   }
   if (focar) {
     window.scrollTo(0, 0);

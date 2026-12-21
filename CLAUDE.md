@@ -33,7 +33,9 @@ Contas e acessos (na Área editorial, só admin). Só para elas, pode:
 - nos dois `<a class="marca">` (menu lateral e cabeçalho do celular), o símbolo
   `/icons/simbolo.svg` (28 px, `alt=""`) antes do texto "AG-Enamed", sem outra
   mudança no menu
-- em `public/app.js`, o título da aba na tela Início é só "AG-Enamed", igual ao `<title>`
+- em `public/app.js`, o título da aba na tela Início é só "AG-Enamed", igual ao `<title>`,
+  e o Início tira `#/inicio` da barra com `history.replaceState` (URL limpa para
+  compartilhar); no `<head>`, `<link rel="canonical" href="https://ag-enamed.web.app/">`
 - prévia de link: `public/icons/og-1200x630.png` (fundo #123B66 → #168AAD, asas e
   nome, abaixo de 150 KB) no `og:image`, com `og:image:secure_url`, `og:image:type`,
   `og:image:alt`, `og:site_name` ("AG-Enamed"), `twitter:card` (`summary_large_image`),
