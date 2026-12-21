@@ -173,6 +173,7 @@ async function mostrar(focar = false) {
   $('treino-referencias').replaceChildren();
   $('treino-checar').hidden = false;
   $('treino-checar').disabled = false;
+  $('treino-proxima').classList.add('discreto'); // volta ao normal até a próxima resposta
   for (const [caixa] of MARCAS) {
     $(caixa).checked = false;
     $(caixa).disabled = true; // até ler as marcações da conta
@@ -274,6 +275,13 @@ function mostrarResultado(escolhida, gabarito, acertou) {
     $('treino-referencias').replaceChildren(el('h3', 'Referências'), lista);
   }
   $('treino-checar').hidden = true;
+  // Depois de responder, Próxima vira o botão principal e recebe o foco. Pular continua livre.
+  const proxima = $('treino-proxima');
+  if (proxima.disabled) $('treino-titulo').focus(); // última questão: o foco não se perde
+  else {
+    proxima.classList.remove('discreto');
+    proxima.focus();
+  }
 }
 
 /* Favoritar e marcar para revisar: users/{uid}/questoes/{id} */
