@@ -31,6 +31,7 @@ Contas e acessos (na Área editorial, só admin). Só para elas, pode:
 - nos dois `<a class="marca">` (menu lateral e cabeçalho do celular), o símbolo
   `/icons/favicon.svg` (28 px, `alt=""`) antes do texto "AG-Enamed", sem outra
   mudança no menu
+- em `public/app.js`, o título da aba na tela Início é só "AG-Enamed", igual ao `<title>`
 
 Toda tela nova funciona nos três temas, no celular, no computador e por teclado, com
 os estados carregando, vazio, erro e sem login. Nunca mostre dados fictícios.

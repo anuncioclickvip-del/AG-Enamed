@@ -65,7 +65,7 @@ function abrirTela(focar) {
   }
 
   document.title = tela === TELAS[0]
-    ? 'AG-Enamed — IA Médica & Preparação ENAMED/ENARE'
+    ? 'AG-Enamed'
     : `${tela.nome} — AG-Enamed`;
   if (tela === TELAS[0]) {
     $('saudacao').textContent = saudacao();
