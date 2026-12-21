@@ -1,7 +1,9 @@
 import { abrirLogin, obterToken } from './login.js?v=2'; // mesma versão usada no index.html
 
 const WORKER_URL = 'https://ag-enamed-proxy.anuncioclickvip.workers.dev/chat';
-const MAX_HISTORY = 10;
+const SDK = 'https://www.gstatic.com/firebasejs/13.5.1'; // mesma versão de login.js
+const MAX_HISTORY = 10; // também o número de mensagens guardadas na conta
+const MAX_TEXTO = 8000; // por mensagem guardada, o mesmo limite de firestore.rules
 
 const form = document.getElementById('chat-form');
 const input = document.getElementById('chat-input');
@@ -10,6 +12,71 @@ const button = document.getElementById('chat-send');
 const log = document.getElementById('chat-log');
 const statusLine = document.getElementById('chat-status');
 const history = [];
+let conversa = 0; // muda a cada limpeza: respostas de uma conversa apagada são descartadas
+let dono; // uid de quem está conversando; undefined até o primeiro aviso do Firebase
+let nuvem = null; // { sdk, db } do Firestore, depois que o Firebase carrega
+let guardada = ''; // última conversa gravada ou lida da conta, para não redesenhar à toa
+
+// A conversa é de quem estava conectado. Se a conta muda ou a pessoa sai, ela é apagada.
+function limparConversa() {
+  conversa++;
+  history.length = 0;
+  guardada = '';
+  log.replaceChildren();
+  input.value = '';
+  statusLine.textContent = '';
+}
+
+// Últimas mensagens em users/{uid}/estado/tutor, para continuar em outro aparelho.
+const refConversa = (uid) => nuvem.sdk.doc(nuvem.db, 'users', uid, 'estado', 'tutor');
+
+async function guardarConversa(uid) {
+  if (!nuvem) return;
+  const mensagens = history.slice(-MAX_HISTORY).map(({ role, text }) => ({ role, text: text.slice(0, MAX_TEXTO) }));
+  await nuvem.sdk.setDoc(refConversa(uid), { mensagens, atualizadoEm: nuvem.sdk.serverTimestamp() });
+  guardada = JSON.stringify(mensagens);
+}
+
+// Ao entrar e ao voltar para a aba: traz o que a pessoa conversou em outro aparelho.
+async function recuperarConversa() {
+  const uid = dono;
+  if (!nuvem || !uid || button.disabled) return;
+  const minha = conversa;
+  const doc = await nuvem.sdk.getDocFromServer(refConversa(uid));
+  const mensagens = doc.data()?.mensagens ?? [];
+  const texto = JSON.stringify(mensagens);
+  // Descarta se a conta mudou, se há uma pergunta em andamento ou se nada mudou.
+  if (minha !== conversa || uid !== dono || button.disabled || texto === guardada) return;
+  guardada = texto;
+  history.splice(0, history.length, ...mensagens);
+  log.replaceChildren();
+  for (const { role, text } of mensagens) {
+    if (role === 'user') addMessage('Você', 'chat-user').append(el('p', text));
+    else addMessage('Tutor AG-Enamed', 'chat-tutor').append(renderMarkdown(text));
+  }
+}
+
+async function acompanharConta() {
+  await obterToken().catch(() => {}); // garante que login.js já iniciou o Firebase
+  const [{ getApp }, { getAuth, onAuthStateChanged }, sdk] = await Promise.all([
+    import(`${SDK}/firebase-app.js`),
+    import(`${SDK}/firebase-auth.js`),
+    import(`${SDK}/firebase-firestore.js`),
+  ]);
+  nuvem = { sdk, db: sdk.getFirestore(getApp()) };
+  const recuperar = () => recuperarConversa().catch((erro) => console.error('Tutor', erro));
+  onAuthStateChanged(getAuth(getApp()), (user) => {
+    const uid = user?.uid ?? null;
+    if (dono && uid !== dono) limparConversa(); // entrar pela primeira vez não apaga a pergunta escrita
+    dono = uid;
+    recuperar();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') recuperar();
+  });
+}
+
+acompanharConta().catch((erro) => console.error('Tutor', erro));
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -35,6 +102,7 @@ form.addEventListener('submit', async (event) => {
     return;
   }
 
+  const minha = conversa;
   const question = addMessage('Você', 'chat-user');
   question.append(el('p', message));
   input.value = '';
@@ -46,6 +114,7 @@ form.addEventListener('submit', async (event) => {
       body: JSON.stringify({ message, history: history.slice(-MAX_HISTORY), mode: mode.value, idToken }),
     });
     const data = await response.json().catch(() => ({}));
+    if (minha !== conversa) return; // a conta mudou durante a espera: a resposta não é desta pessoa
     if (!response.ok || !data.reply) {
       throw new Error(data.error || 'O Tutor está indisponível no momento. Tente novamente.');
     }
@@ -58,9 +127,11 @@ form.addEventListener('submit', async (event) => {
     addSources(answer, data);
     history.push({ role: 'user', text: message }, { role: 'model', text: data.reply });
     import('./conta.js').then(({ contarConsulta }) => contarConsulta()).catch((erro) => console.error('Consultas', erro));
+    if (dono) guardarConversa(dono).catch((erro) => console.error('Tutor', erro));
     statusLine.textContent = '';
     answer.scrollIntoView({ block: 'start' });
   } catch (error) {
+    if (minha !== conversa) return;
     question.remove();
     if (!input.value) input.value = message;
     statusLine.textContent = error instanceof TypeError

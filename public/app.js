@@ -220,13 +220,13 @@ function receberDaConta(lista, salvar, semConexao) {
   let todas = daConta;
 
   if (!salvarNaConta) {
-    // Acabou de entrar: leva para a conta o que estava só neste aparelho.
+    // Acabou de entrar. O que estava só neste aparelho vai para a conta apenas se ela ainda
+    // não tem tarefas; senão fica no aparelho, para não misturar o plano de outra pessoa.
     salvarTarefas();
-    const ids = new Set(daConta.map((t) => t.id));
-    const novas = tarefas.filter((t) => !ids.has(t.id));
+    const novas = daConta.length ? [] : tarefas;
     todas = validas([...daConta, ...novas]);
     salvarNaConta = salvar;
-    if (tarefas.length) {
+    if (novas.length) {
       // Depois que esta função devolver a lista da conta, grava só a diferença.
       queueMicrotask(async () => {
         if (await salvar(todas) && salvarNaConta === salvar) {

@@ -352,9 +352,30 @@ await conferir('outro aluno ler a liberação', false, lerEm(BIA, L));
 await conferir('aluno listar liberações', false, listar(ANA_EMAIL, 'liberacoes'));
 await conferir('aluno gravar assinatura pelo app', false, gravarEm(ANA_EMAIL, 'assinaturas/ana', { status: 'ativa' }));
 
+// Última conversa com o Tutor.
+const TUTOR = 'users/ana/estado/tutor';
+const mensagens = (n) => Array.from({ length: n }, (_, i) => ({ role: i % 2 ? 'model' : 'user', text: `m${i}` }));
+const conversar = (token, lista, caminho = TUTOR) => gravarEm(token, caminho, { mensagens: lista }, undefined, ['atualizadoEm']);
+await conferir('salvar a conversa', true, conversar(ANA, mensagens(2)));
+await conferir('salvar 10 mensagens', true, conversar(ANA, mensagens(10)));
+await conferir('salvar 11 mensagens', false, conversar(ANA, mensagens(11)));
+await conferir('mensagem com 8000 caracteres', true, conversar(ANA, [{ role: 'user', text: 'x'.repeat(8000) }]));
+await conferir('mensagem com 8001 caracteres', false, conversar(ANA, [{ role: 'user', text: 'x'.repeat(8001) }]));
+await conferir('última mensagem inválida', false, conversar(ANA, [...mensagens(9), { role: 'model', text: 1 }]));
+await conferir('papel inventado', false, conversar(ANA, [{ role: 'system', text: 'oi' }]));
+await conferir('campo a mais na mensagem', false, conversar(ANA, [{ role: 'user', text: 'oi', uid: 'bia' }]));
+await conferir('campo a mais na conversa', false, gravarEm(ANA, TUTOR, { mensagens: mensagens(2), extra: 1 }, undefined, ['atualizadoEm']));
+await conferir('conversa sem hora do servidor', false, gravarEm(ANA, TUTOR, { mensagens: mensagens(2), atualizadoEm: horas(1) }));
+await conferir('outro documento em estado', false, conversar(ANA, mensagens(2), 'users/ana/estado/outro'));
+await conferir('ler a própria conversa', true, lerEm(ANA, TUTOR));
+await conferir('outro aluno ler a conversa', false, lerEm(BIA, TUTOR));
+await conferir('outro aluno gravar a conversa', false, conversar(BIA, mensagens(2)));
+await conferir('admin ler a conversa', false, lerEm(ADMIN, TUTOR));
+await conferir('sem login ler a conversa', false, lerEm(null, TUTOR));
+
 // Exclusão pelo próprio aluno.
 const ANA_AGORA = login('ana', { auth_time: AGORA });
-const DELA = ['users/ana/questoes/q1', T1, S1, 'users/ana/revisoes/f1', DIA, 'users/ana'];
+const DELA = ['users/ana/questoes/q1', T1, S1, 'users/ana/revisoes/f1', DIA, TUTOR, 'users/ana'];
 for (const caminho of DELA) {
   await conferir(`excluir ${caminho} com login antigo`, false, apagarEm(ANA, caminho));
   await conferir(`outro aluno excluir ${caminho}`, false, apagarEm(login('bia', { auth_time: AGORA }), caminho));

@@ -117,8 +117,9 @@
           <li><strong>Uso da plataforma (Cloud Firestore):</strong> com login, as tarefas do seu plano de estudos (título, duração, situação, data e momento de criação).</li>
           <li><strong>Cadastro e perfil acadêmico (Cloud Firestore):</strong> se você preencher a tela Perfil, nome completo, instituição de ensino, período, ano de conclusão, objetivo, horas de estudo por semana e se já fez o ENAMED.</li>
           <li><strong>Equipe editorial (Cloud Firestore):</strong> de quem escreve ou revisa questões, nome, papel na equipe, código da conta e os textos produzidos. O nome do revisor fica registrado em cada questão aprovada e pode ser visto pelos alunos.</li>
-          <li><strong>Registro de uso (Cloud Firestore):</strong> com login, o e-mail da conta, a data e a hora do último acesso, o número de acessos e o número de perguntas feitas ao Tutor por dia e no total. O texto das perguntas não é salvo.</li>
-          <li><strong>Plano do dia e tema:</strong> sem login, as tarefas do plano, inclusive as concluídas em dias anteriores, ficam salvas apenas no navegador. Com login, elas são salvas na sua conta (Cloud Firestore), inclusive as que já estavam no aparelho. O tema escolhido fica salvo apenas no navegador.</li>
+          <li><strong>Registro de uso (Cloud Firestore):</strong> com login, o e-mail da conta, a data e a hora do último acesso, o número de acessos e o número de perguntas feitas ao Tutor por dia e no total.</li>
+          <li><strong>Conversa com o Tutor (Cloud Firestore):</strong> com login, as 10 mensagens mais recentes da conversa (suas perguntas e as respostas do Tutor), para você continuar em outro aparelho. As mensagens mais antigas não ficam guardadas.</li>
+          <li><strong>Plano do dia e tema:</strong> sem login, as tarefas do plano, inclusive as concluídas em dias anteriores, ficam salvas apenas no navegador. Com login, elas são salvas na sua conta (Cloud Firestore). As tarefas que estavam só no aparelho passam para a conta apenas se ela ainda não tiver nenhuma tarefa; se já tiver, continuam só no navegador. O tema escolhido fica salvo apenas no navegador.</li>
         </ul>
       </section>
 
@@ -135,7 +136,7 @@
       <section>
         <h2>5. Inteligência Artificial e terceiros</h2>
         <p>As perguntas enviadas ao agente são processadas via proxy seguro (Cloudflare Worker), utilizando a API do Google Gemini com busca na web (<em lang="en">grounding</em>).</p>
-        <p>Para manter o contexto, cada pergunta segue com as mensagens recentes da conversa. A conversa não é salva na sua conta do AG-Enamed e some da tela ao recarregar ou fechar a página.</p>
+        <p>Para manter o contexto, cada pergunta segue com as mensagens recentes da conversa. Com login, as 10 mensagens mais recentes ficam salvas na sua conta do AG-Enamed, para você continuar em outro aparelho. Ao sair da conta, a conversa some da tela deste aparelho.</p>
         <p>O Tutor exige login. A cada pergunta, o proxy confere o seu login com o Google; o comprovante de login não é enviado ao Gemini.</p>
         <p><strong>Recomendação:</strong> não insira nas consultas dados pessoais sensíveis de pacientes reais, como nomes, CPF ou prontuários.</p>
       </section>

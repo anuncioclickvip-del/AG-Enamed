@@ -205,6 +205,18 @@ service cloud.firestore {
           && conteudo('flashcards', cartaoId).status in ['revisada', 'retirada'];
       }
 
+      // Última conversa com o Tutor (só as 10 mensagens mais recentes), para continuar
+      // em outro aparelho. Só o dono lê e grava; o admin não tem acesso.
+      match /estado/{documento} {
+        allow read: if isOwner(userId);
+        allow delete: if isOwner(userId) && loginRecente();
+        allow create, update: if isOwner(userId)
+          && documento == 'tutor'
+          && request.resource.data.keys().hasOnly(['mensagens', 'atualizadoEm'])
+          && conversaValida(request.resource.data.mensagens)
+          && request.resource.data.atualizadoEm == request.time;
+      }
+
       // Simulado ou diagnóstico em andamento ou entregue. O id é {simuladoId}_{n}.
       match /sessoes/{sessaoId} {
         allow read: if isOwner(userId);
@@ -214,6 +226,24 @@ service cloud.firestore {
         allow update: if isOwner(userId)
           && (respondendo() || registrandoRelatorio());
       }
+    }
+
+    // Mesmo formato do histórico enviado ao Worker: { role: 'user' | 'model', text }.
+    // As regras não têm laço: cada uma das 10 posições possíveis é conferida.
+    function mensagemValida(lista, i) {
+      return lista.size() <= i
+        || (lista[i] is map
+          && lista[i].keys().hasOnly(['role', 'text'])
+          && lista[i].role in ['user', 'model']
+          && lista[i].text is string && lista[i].text.size() <= 8000);
+    }
+
+    function conversaValida(lista) {
+      return lista is list && lista.size() <= 10
+        && mensagemValida(lista, 0) && mensagemValida(lista, 1) && mensagemValida(lista, 2)
+        && mensagemValida(lista, 3) && mensagemValida(lista, 4) && mensagemValida(lista, 5)
+        && mensagemValida(lista, 6) && mensagemValida(lista, 7) && mensagemValida(lista, 8)
+        && mensagemValida(lista, 9);
     }
 
     function contador(campo, maximo) {
