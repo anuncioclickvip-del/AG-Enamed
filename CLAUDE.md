@@ -74,6 +74,10 @@ Exceção no `worker/index.js` (autorizada em 22/12/2026), sem mudar o contrato:
   esperar e tentar mais uma vez com busca antes do modelo reserva sem busca
 - no log desse 429, só `quotaId` e `retryDelay`
 - `parseSources` só aceita links `https://` vindos do `groundingMetadata`
+- rota `POST /books` (Biblioteca, "Livros e referências reais"): exige login, usa o
+  segredo `GOOGLE_BOOKS_API_KEY` (nunca no app), limita por `livros:{uid}` no
+  `LIMITE_POR_CONTA`, não gasta consulta do Tutor e devolve só livros com título e link
+  do Google Livros/Google Play em `https://`
 
 ## Assinatura
 
@@ -89,6 +93,7 @@ Exceção no `worker/index.js` (autorizada em 22/12/2026), sem mudar o contrato:
 - Envio (POST): `{ message, history: [{ role: 'user' | 'model', text }], mode: 'resumido' | 'detalhado', idToken }`
 - Sucesso: `{ reply, usadoWeb, sources: [{ title, url }], searchSuggestions, limite }`
 - `POST /limite` com `{ idToken }`: `{ limite }`, sem gastar consulta
+- `POST /books` com `{ q, idToken }` (`q` de 2 a 100 caracteres): `{ livros: [{ id, titulo, autores, editora, ano, capa, url }] }`; `capa` pode ser `null`; sem gastar consulta
 - `limite`: `{ maximo, usadas, restantes, renovaEm }`, ou `{ isento: true }` para as contas de `isAdmin()`
 - Limite de 8 por dia (fuso `America/Sao_Paulo`): status 429 com `{ error, limite, diario: true }`
 - Erro: `{ error }`, com status 400, 401, 403, 413, 429, 500, 502, 503 ou 504

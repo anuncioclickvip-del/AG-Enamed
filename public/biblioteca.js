@@ -1,5 +1,6 @@
-// Biblioteca: vídeos curados pelo admin (biblioteca/{id}), pesquisa no YouTube e atalhos
-// para as questões marcadas. Nenhum PDF hospedado e nenhuma chamada ao Tutor.
+// Biblioteca: vídeos curados pelo admin (biblioteca/{id}), pesquisa no YouTube, busca de
+// livros no Google Livros e atalhos para as questões marcadas. Nenhum PDF hospedado e
+// nenhuma chamada ao Tutor.
 
 import { abrirLogin, obterToken } from './login.js?v=2';
 import { MATRIZ } from './matriz.js';
@@ -128,6 +129,117 @@ function mostrarLista() {
   else avisar('Ainda não há vídeos recomendados com esses filtros. Use o botão acima para pesquisar no YouTube.');
 }
 
+/* Livros e referências reais: o Worker consulta o Google Livros com a chave dele (nenhuma
+   chave aqui). Só mostra o que veio do Google; links e capas só de domínios do Google, em https. */
+
+const LIVROS_URL = 'https://ag-enamed-proxy.anuncioclickvip.workers.dev/books';
+const LIVROS_FALHA = 'Não foi possível buscar os livros agora. Verifique sua internet e tente de novo.';
+let pedidoLivros = 0;
+
+const avisarLivros = (texto) => { $('biblioteca-livros-status').textContent = texto; };
+
+// Aceita só endereços do Google Livros/Google Play; troca http:// por https://.
+function urlGoogle(url) {
+  try {
+    const u = new URL(String(url ?? ''));
+    if (!/^https?:$/.test(u.protocol) || !/(^|\.)(books\.google\.[a-z.]+|play\.google\.com)$/.test(u.hostname)) return null;
+    u.protocol = 'https:';
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+// livro: { titulo, autores, editora, ano, capa, url }, como o Worker devolve.
+function cartaoLivro(livro) {
+  const titulo = typeof livro?.titulo === 'string' ? livro.titulo : '';
+  const link = urlGoogle(livro?.url);
+  if (!titulo || !link) return null; // sem título ou link oficial, não exibe
+
+  const item = el('li');
+  const texto = el('div');
+  const capa = urlGoogle(livro.capa);
+  if (capa) {
+    const img = el('img');
+    img.src = capa;
+    img.alt = ''; // o título vem logo abaixo
+    img.width = 64;
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    texto.append(img);
+  }
+  const autores = Array.isArray(livro.autores) ? livro.autores.join(', ') : '';
+  const detalhes = [autores, [livro.editora, livro.ano].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  texto.append(el('strong', titulo));
+  if (detalhes) texto.append(el('span', detalhes));
+
+  const a = el('a', 'Ver no Google Livros', 'botao');
+  a.href = link;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.setAttribute('aria-label', `Ver no Google Livros: ${titulo} (abre em nova aba)`);
+  item.append(texto, a);
+  return item;
+}
+
+async function buscarLivros(event) {
+  event.preventDefault();
+  const area = $('biblioteca-area');
+  const termo = $('biblioteca-livros-termo').value.trim() || (area.value ? area.selectedOptions[0].text : '');
+  const lista = $('biblioteca-livros-lista');
+  if (!termo) {
+    avisarLivros('Digite um tema ou escolha uma área acima para buscar livros.');
+    $('biblioteca-livros-termo').focus();
+    return;
+  }
+  const meu = ++pedidoLivros;
+  const enviar = $('biblioteca-livros-form').querySelector('button');
+  enviar.disabled = true;
+  lista.replaceChildren();
+  lista.hidden = true;
+  avisarLivros('Buscando livros…');
+  try {
+    const idToken = await obterToken();
+    if (meu !== pedidoLivros) return;
+    if (!idToken) {
+      avisarLivros('Entre com sua conta Google para buscar livros.');
+      return;
+    }
+    const resposta = await fetch(LIVROS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: termo, idToken }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const dados = await resposta.json().catch(() => ({}));
+    if (meu !== pedidoLivros) return;
+    if (!resposta.ok) {
+      // O Worker manda a mensagem pronta (login, limite, Google fora do ar).
+      avisarLivros(typeof dados.error === 'string' ? dados.error : LIVROS_FALHA);
+      return;
+    }
+    const cartoes = (Array.isArray(dados.livros) ? dados.livros : []).map(cartaoLivro).filter(Boolean);
+    lista.replaceChildren(...cartoes);
+    lista.hidden = !cartoes.length;
+    avisarLivros(cartoes.length
+      ? `${cartoes.length} ${cartoes.length === 1 ? 'livro encontrado' : 'livros encontrados'} no Google Livros para “${termo}”.`
+      : `Nenhum livro encontrado no Google Livros para “${termo}”. Tente outro tema.`);
+  } catch (erro) {
+    console.error('Biblioteca: livros', erro);
+    if (meu === pedidoLivros) avisarLivros(LIVROS_FALHA);
+  } finally {
+    if (meu === pedidoLivros) enviar.disabled = false;
+  }
+}
+
+// O index.html antigo (em cache por até 1 hora) não tem esta seção.
+function iniciarLivros() {
+  const secao = $('biblioteca-livros');
+  if (!secao) return;
+  $('biblioteca-livros-form').addEventListener('submit', buscarLivros);
+  secao.hidden = false;
+}
+
 /* Minhas revisões: quantas questões estão marcadas */
 
 async function contarMarcadas() {
@@ -182,6 +294,7 @@ async function iniciar() {
     if (uid && carregadoPara === uid && !carregando) mostrarLista();
   });
   $('biblioteca-entrar').addEventListener('click', () => abrirLogin());
+  iniciarLivros(); // antes do Firebase: a busca de livros não depende de login
   atualizarPesquisa();
   avisar('Carregando…');
 

@@ -142,6 +142,7 @@
         <p>Para aplicar o limite de 8 perguntas por dia, o proxy guarda, no Cloudflare, o identificador da sua conta e quantas perguntas você fez no dia; o contador é substituído a cada novo dia.</p>
         <p><strong>Recomendação:</strong> não insira nas consultas dados pessoais sensíveis de pacientes reais, como nomes, CPF ou prontuários.</p>
         <p>Os vídeos da Biblioteca são exibidos pelo YouTube (Google), no modo de privacidade aprimorada. O vídeo só carrega quando você o abre; a partir daí, o Google recebe dados de navegação, conforme a política de privacidade dele.</p>
+        <p>A busca de livros da Biblioteca exige login e passa pelo mesmo proxy (Cloudflare Worker), que confere o seu login e consulta o Google Livros (Google) com o termo pesquisado; o comprovante de login não é enviado ao Google Livros. As capas e os links exibidos vêm do Google Livros: ao carregar as capas ou abrir um link, o Google recebe dados de navegação, conforme a política de privacidade dele.</p>
       </section>
 
       <section>

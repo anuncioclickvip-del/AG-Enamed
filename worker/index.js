@@ -4,6 +4,9 @@ const MODEL = 'gemini-3.8-flash';
 const MODEL_RESERVA = 'gemini-3.5-flash-lite'; // usado sem busca quando o principal retorna 429
 const ESPERA_MAX_S = 5; // 429 não diário com retryDelay até este valor: repete uma vez com busca
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+const LIVROS_API = 'https://www.googleapis.com/books/v1/volumes';
+const LIVROS_TIMEOUT_MS = 15000;
+const MAX_LIVROS_TERMO = 100;
 
 const ALLOWED_ORIGINS = ['https://ag-enamed.web.app', 'http://localhost:5173'];
 
@@ -61,7 +64,7 @@ export default {
     const json = (data, status = 200) => Response.json(data, { status, headers: cors });
 
     const rota = new URL(request.url).pathname;
-    if (rota !== '/chat' && rota !== '/limite') return json({ error: 'Rota não encontrada.' }, 404);
+    if (rota !== '/chat' && rota !== '/limite' && rota !== '/books') return json({ error: 'Rota não encontrada.' }, 404);
     if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: 'Origem não permitida.' }, 403);
 
     if (request.method === 'OPTIONS') {
@@ -77,9 +80,9 @@ export default {
     }
     if (request.method !== 'POST') return json({ error: 'Método não permitido.' }, 405);
 
-    if (!env.GEMINI_API_KEY) {
-      console.error('GEMINI_API_KEY não configurada');
-      return json({ error: 'O Tutor ainda não foi configurado.' }, 500);
+    if (rota === '/books' ? !env.GOOGLE_BOOKS_API_KEY : !env.GEMINI_API_KEY) {
+      console.error(rota === '/books' ? 'GOOGLE_BOOKS_API_KEY não configurada' : 'GEMINI_API_KEY não configurada');
+      return json({ error: rota === '/books' ? 'A busca de livros ainda não foi configurada.' : 'O Tutor ainda não foi configurado.' }, 500);
     }
 
     let body;
@@ -105,9 +108,30 @@ export default {
       return json({ error: 'Não foi possível conferir o seu login agora. Tente novamente em instantes.' }, 503);
     }
     if (!conta) {
-      return json({ error: 'Entre com sua conta Google para usar o Tutor. Se já entrou, recarregue a página.' }, 401);
+      const para = rota === '/books' ? 'buscar livros' : 'usar o Tutor';
+      return json({ error: `Entre com sua conta Google para ${para}. Se já entrou, recarregue a página.` }, 401);
     }
     const uid = conta.sub;
+
+    // Livros reais do Google Livros. Não gasta consulta do Tutor; a chave fica só aqui.
+    if (rota === '/books') {
+      const termo = typeof body.q === 'string' ? body.q.trim() : '';
+      if (termo.length < 2 || termo.length > MAX_LIVROS_TERMO) {
+        return json({ error: `Digite um tema de 2 a ${MAX_LIVROS_TERMO} caracteres.` }, 400);
+      }
+      try {
+        const { success } = await env.LIMITE_POR_CONTA.limit({ key: `livros:${uid}` });
+        if (!success) return json({ error: 'Muitas buscas seguidas. Aguarde um minuto e tente de novo.' }, 429);
+        return json({ livros: await buscarLivros(env, termo) });
+      } catch (error) {
+        console.error('Google Livros', error.status ?? error.name ?? error);
+        if (error.status === 429) return json({ error: 'A busca de livros atingiu o limite do Google. Tente mais tarde.' }, 429);
+        return error.name === 'TimeoutError'
+          ? json({ error: 'O Google Livros demorou demais. Tente novamente.' }, 504)
+          : json({ error: 'Não foi possível buscar os livros agora. Tente novamente.' }, 502);
+      }
+    }
+
     const isento = conta.email_verified === true && ADMINS.includes(conta.email);
     const dia = diaEmSaoPaulo(new Date());
     const renovaEm = proximaMeiaNoite(new Date());
@@ -278,6 +302,47 @@ async function buscarChave(kid) {
     jwks = { chaves, lidoEm: agora, expiraEm: agora + segundos * 1000 };
   }
   return jwks.chaves.get(kid);
+}
+
+/* Livros: Google Livros com a chave do Worker */
+
+// Só endereços do Google Livros/Google Play, em https (o Google costuma mandar http://).
+// O endereço é o mesmo que o Google enviou; nada é montado aqui.
+function urlGoogleLivros(url) {
+  try {
+    const u = new URL(String(url ?? ''));
+    if (!/^https?:$/.test(u.protocol) || !/(^|\.)(books\.google\.[a-z.]+|play\.google\.com)$/.test(u.hostname)) return null;
+    u.protocol = 'https:';
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+async function buscarLivros(env, termo) {
+  const url = new URL(LIVROS_API);
+  url.search = new URLSearchParams({ q: `${termo} medicina`, langRestrict: 'pt', maxResults: '12', key: env.GOOGLE_BOOKS_API_KEY });
+  const resposta = await fetch(url, { signal: AbortSignal.timeout(LIVROS_TIMEOUT_MS) });
+  if (!resposta.ok) throw Object.assign(new Error(`Google Livros ${resposta.status}`), { status: resposta.status });
+  const { items = [] } = await resposta.json();
+  const vistos = new Set();
+  const livros = [];
+  for (const { id, volumeInfo: v = {} } of items) {
+    const titulo = [v.title, v.subtitle].filter((t) => typeof t === 'string' && t.trim()).join(': ');
+    const link = urlGoogleLivros(v.previewLink) ?? urlGoogleLivros(v.infoLink);
+    if (!id || vistos.has(id) || !titulo || !link) continue; // sem título ou link oficial, fica de fora
+    vistos.add(id);
+    livros.push({
+      id,
+      titulo,
+      autores: Array.isArray(v.authors) ? v.authors.filter((a) => typeof a === 'string') : [],
+      editora: typeof v.publisher === 'string' ? v.publisher : '',
+      ano: /^\d{4}/.exec(v.publishedDate ?? '')?.[0] ?? '',
+      capa: urlGoogleLivros(v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail),
+      url: link,
+    });
+  }
+  return livros;
 }
 
 // Do corpo de um 429 do Gemini, só a cota estourada e a espera pedida (em segundos).

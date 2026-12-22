@@ -220,6 +220,19 @@
           </div>
         </section>
 
+        <section id="biblioteca-livros" class="bloco" aria-labelledby="biblioteca-livros-titulo" hidden>
+          <h2 id="biblioteca-livros-titulo">Livros e referências reais</h2>
+          <form id="biblioteca-livros-form" class="card formulario" aria-label="Busca de livros no Google Livros">
+            <div class="inteira">
+              <label for="biblioteca-livros-termo">Tema do livro (se ficar vazio, uso a área escolhida acima)</label>
+              <input id="biblioteca-livros-termo" type="search" maxlength="100" autocomplete="off" />
+            </div>
+            <button type="submit">Buscar livros reais</button>
+          </form>
+          <ul id="biblioteca-livros-lista" class="card lista" hidden></ul>
+          <p id="biblioteca-livros-status" role="status"></p>
+        </section>
+
         <section class="card" aria-labelledby="biblioteca-revisoes-titulo">
           <h2 id="biblioteca-revisoes-titulo">Minhas revisões</h2>
           <p>Treine de novo as questões que você marcou na tela de Questões.</p>
