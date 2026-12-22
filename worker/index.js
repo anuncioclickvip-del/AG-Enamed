@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 const MODEL = 'gemini-3.8-flash';
 const MODEL_RESERVA = 'gemini-3.5-flash-lite'; // usado sem busca quando o principal retorna 429
+const ESPERA_MAX_S = 5; // 429 não diário com retryDelay até este valor: repete uma vez com busca
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const ALLOWED_ORIGINS = ['https://ag-enamed.web.app', 'http://localhost:5173'];
@@ -144,14 +145,28 @@ export default {
 
       const contents = [...parseHistory(body.history), { role: 'user', parts: [{ text: message }] }];
       let usadoWeb = true;
-      let response = await callGemini(env, MODEL, {
+      const comBusca = {
         systemInstruction: { parts: instructions },
         contents,
         tools: [{ google_search: {} }],
-      });
+      };
+      let response = await callGemini(env, MODEL, comBusca);
 
       if (response.status === 429) {
-        console.warn('Gemini 429 com busca; usando o modelo reserva sem busca', await response.text());
+        // Limite passageiro (não diário, espera de até 5 s): tenta mais uma vez com busca.
+        const { quotaId, retryDelay } = await lerCota429(response);
+        console.warn('Gemini 429 com busca', { quotaId, retryDelay });
+        if (!/PerDay/i.test(quotaId) && retryDelay <= ESPERA_MAX_S) {
+          await new Promise((resolve) => setTimeout(resolve, Math.max(retryDelay, 1) * 1000));
+          response = await callGemini(env, MODEL, comBusca);
+          if (response.status === 429) {
+            console.warn('Gemini 429 com busca na 2ª tentativa', await lerCota429(response));
+          }
+        }
+      }
+
+      if (response.status === 429) {
+        // Sem busca: modelo reserva com a regra de não chutar doses e atualizações.
         usadoWeb = false;
         response = await callGemini(env, MODEL_RESERVA, {
           systemInstruction: { parts: [...instructions, { text: REGRA_SEM_BUSCA }] },
@@ -263,6 +278,16 @@ async function buscarChave(kid) {
     jwks = { chaves, lidoEm: agora, expiraEm: agora + segundos * 1000 };
   }
   return jwks.chaves.get(kid);
+}
+
+// Do corpo de um 429 do Gemini, só a cota estourada e a espera pedida (em segundos).
+// Sem RetryInfo, retryDelay fica 0. Consome o corpo da resposta.
+async function lerCota429(response) {
+  const detalhes = (await response.json().catch(() => ({})))?.error?.details ?? [];
+  const tipo = (sufixo) => detalhes.find((d) => String(d?.['@type'] ?? '').endsWith(sufixo));
+  const quotaId = String(tipo('QuotaFailure')?.violations?.[0]?.quotaId ?? 'desconhecida');
+  const retryDelay = parseFloat(tipo('RetryInfo')?.retryDelay) || 0;
+  return { quotaId, retryDelay };
 }
 
 function callGemini(env, model, payload) {
