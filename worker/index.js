@@ -313,7 +313,8 @@ function parseHistory(history) {
 function parseSources(grounding) {
   const sources = new Map();
   for (const { web } of grounding?.groundingChunks ?? []) {
-    if (web?.uri) sources.set(web.uri, { title: web.title || web.uri, url: web.uri });
+    // Só links https:// reais do Google; nada é montado nem inventado aqui.
+    if (web?.uri?.startsWith('https://')) sources.set(web.uri, { title: web.title || web.uri, url: web.uri });
   }
   return [...sources.values()];
 }

@@ -68,6 +68,13 @@ Se uma tarefa exigir outra mudança na interface, pare e peça autorização.
 
 Não use Supabase. Não altere `worker/index.js` nem `worker/wrangler.toml`.
 
+Exceção no `worker/index.js` (autorizada em 22/12/2026), sem mudar o contrato:
+
+- 429 do Gemini com busca que não seja `PerDay` e com `retryDelay` de até 5 s:
+  esperar e tentar mais uma vez com busca antes do modelo reserva sem busca
+- no log desse 429, só `quotaId` e `retryDelay`
+- `parseSources` só aceita links `https://` vindos do `groundingMetadata`
+
 ## Assinatura
 
 - Sem cobrança, bloqueio de acesso ou período de teste até o gateway, os webhooks e a isenção dos admins estarem prontos e aprovados.
