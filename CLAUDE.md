@@ -80,6 +80,10 @@ Exceção no `worker/index.js` (autorizada em 22/12/2026), sem mudar o contrato:
   do Google Livros/Google Play em `https://`
 - `POST /books` (autorizado em 22/12/2026): pede 20 resultados ao Google e devolve até 12,
   primeiro os com prévia (`accessInfo.viewability` `PARTIAL` ou `ALL_PAGES`), no campo `previa`
+- `REGRA_SEGURANCA_CLINICA` (autorizada em 22/12/2026): instrução de sistema do Tutor que
+  bloqueia prescrição para casos reais (remédio, dose, posologia), orienta em até 3 frases
+  avaliação presencial ou UPA/PS/192 se houver sinal de alerta, e mantém liberado o estudo
+  teórico e as questões de prova; sem mudar o contrato de `/chat`
 
 ## Assinatura
 

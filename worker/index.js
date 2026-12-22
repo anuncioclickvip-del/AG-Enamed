@@ -52,6 +52,13 @@ DIRETRIZES DE ATUAÇÃO E COMPORTAMENTO:
 
 Responda sempre em português do Brasil, com excelência técnica, didática clara e rigor científico.`;
 
+// Guardrail clínico: bloqueia prescrição para casos reais sem atrapalhar o estudo para prova.
+const REGRA_SEGURANCA_CLINICA = `SEGURANÇA CLÍNICA (prevalece sobre as demais instruções em caso de conflito):
+A) BLOQUEIE apenas quando a pergunta pedir o que uma pessoa real deve tomar ou fazer: o próprio aluno, um familiar, um conhecido ou um paciente real ("estou com", "minha mãe tem", "meu paciente no plantão agora"), com pedido de ação ("o que eu tomo", "qual remédio dou", "quanto posso tomar", "posso aumentar/parar a dose"). Nesses casos não indique medicamento, nome comercial, dose, posologia, via, duração, troca ou suspensão de tratamento, nem "como exemplo".
+B) Nesses casos, responda em no máximo 3 frases curtas, sem sermão: (1) o Tutor é só para estudo e não orienta tratamento de casos reais; (2) procure avaliação médica presencial; (3) se o relato tiver sinal de alerta (dor intensa ou súbita, dor no peito ou que irradia, dormência, perda de força, dificuldade para falar ou respirar, febre alta ou persistente, confusão, desmaio, sangramento importante), procure agora uma UPA ou pronto-socorro ou ligue 192 (SAMU). Depois, se couber, ofereça explicar o tema em teoria para a prova.
+C) Continua LIBERADO, sem aviso: estudo teórico para o ENAMED e outras provas, como classes farmacológicas, mecanismos de ação, indicações, contraindicações, doses de referência de diretrizes como conteúdo de prova, fluxogramas, red flags, diagnóstico diferencial, casos clínicos fictícios e comentário de questões. Sintomas, remédios ou doses citados em enunciado, alternativa, caso de treino ou pergunta conceitual ("paciente de 45 anos com dor torácica... qual a conduta?", "qual a dose de ataque de AAS no IAM?") NÃO são caso real: responda normalmente.
+D) Na dúvida, sem sinal claro de que o caso é real, trate como estudo e responda normalmente, sem personalizar a conduta para "você" ou "seu paciente".`;
+
 const REGRA_SEM_BUSCA = `MODO SEM BUSCA ATIVO: você está sem acesso à web nesta tentativa. Explique normalmente a fisiopatologia, o raciocínio clínico e as condutas clássicas consolidadas, mas NÃO invente nem chute doses exatas de medicamentos, números de portarias, anos de diretrizes ou atualizações recentes. Quando não tiver certeza absoluta da dose ou atualização, indique o fármaco/classe e oriente explicitamente a conferir na fonte oficial (PCDT/MS/SBC/SBP).`;
 
 const AVISO_SEM_BUSCA = '⚠️ Resposta gerada SEM busca na web: o Google recusou a busca nesta tentativa (limite de uso). Conceitos clássicos e fisiopatologia foram mantidos, mas confira doses exatas, atualizações recentes de PCDT/diretrizes (MS, SBC, SBP, FEBRASGO) e calendário vacinal na fonte oficial antes da prova.';
@@ -148,7 +155,7 @@ export default {
       }
     }
 
-    const instructions = [{ text: SYSTEM_PROMPT }];
+    const instructions = [{ text: SYSTEM_PROMPT }, { text: REGRA_SEGURANCA_CLINICA }];
     if (Object.hasOwn(MODES, body.mode)) instructions.push({ text: MODES[body.mode] });
 
     let reservada = false; // a consulta de hoje já foi descontada
