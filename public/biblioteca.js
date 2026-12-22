@@ -1,6 +1,6 @@
 // Biblioteca: vídeos curados pelo admin (biblioteca/{id}), pesquisa no YouTube, busca de
-// livros no Google Livros e atalhos para as questões marcadas. Nenhum PDF hospedado e
-// nenhuma chamada ao Tutor.
+// livros no Google Livros e atalhos para as questões marcadas. Nenhum PDF hospedado. O
+// botão do Tutor só escreve a pergunta no campo dele: nada é enviado sem o aluno clicar.
 
 import { abrirLogin, obterToken } from './login.js?v=2';
 import { MATRIZ } from './matriz.js';
@@ -150,8 +150,31 @@ function urlGoogle(url) {
   }
 }
 
-// livro: { titulo, autores, editora, ano, capa, url }, como o Worker devolve.
-function cartaoLivro(livro) {
+// Abre o Tutor com a pergunta escrita, sem enviar (não gasta consulta).
+function estudarComTutor(titulo, autores, termo) {
+  const campo = $('chat-input');
+  if (!campo) return;
+  const livro = autores ? `"${titulo}" (${autores})` : `"${titulo}"`;
+  campo.value = `Estou estudando para o ENAMED com o livro ${livro}. Faça um resumo prático do tema "${termo}" e destaque os pontos que mais caem no ENAMED.`;
+  location.hash = '#/tutor';
+  // Depois que app.js mostra a tela e põe o foco no título, o foco vai para a pergunta.
+  setTimeout(() => campo.focus({ preventScroll: true }), 0);
+}
+
+// Abre Questões já com a área escolhida na Biblioteca, se houver.
+function praticarTema() {
+  const area = $('biblioteca-area').value;
+  const filtro = $('treino-area');
+  if (area && filtro && [...filtro.options].some((o) => o.value === area) && filtro.value !== area) {
+    filtro.value = area;
+    filtro.dispatchEvent(new Event('change'));
+  }
+  location.hash = '#/estudar';
+}
+
+// livro: { titulo, autores, editora, ano, capa, url, previa }, como o Worker devolve.
+// termo: o que foi buscado, usado na pergunta ao Tutor.
+function cartaoLivro(livro, termo) {
   const titulo = typeof livro?.titulo === 'string' ? livro.titulo : '';
   const link = urlGoogle(livro?.url);
   if (!titulo || !link) return null; // sem título ou link oficial, não exibe
@@ -173,12 +196,16 @@ function cartaoLivro(livro) {
   texto.append(el('strong', titulo));
   if (detalhes) texto.append(el('span', detalhes));
 
-  const a = el('a', 'Ver no Google Livros', 'botao');
+  const acoes = el('div', '', 'acoes');
+  acoes.append(botao('Estudar com Tutor IA', () => estudarComTutor(titulo, autores, termo), '', titulo));
+  const nome = livro.previa === true ? 'Ler prévia' : 'Ver no Google Livros';
+  const a = el('a', nome, 'botao');
   a.href = link;
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
-  a.setAttribute('aria-label', `Ver no Google Livros: ${titulo} (abre em nova aba)`);
-  item.append(texto, a);
+  a.setAttribute('aria-label', `${nome}: ${titulo} (abre em nova aba)`);
+  acoes.append(a, botao('Praticar tema', praticarTema, 'discreto', titulo));
+  item.append(texto, acoes);
   return item;
 }
 
@@ -218,7 +245,7 @@ async function buscarLivros(event) {
       avisarLivros(typeof dados.error === 'string' ? dados.error : LIVROS_FALHA);
       return;
     }
-    const cartoes = (Array.isArray(dados.livros) ? dados.livros : []).map(cartaoLivro).filter(Boolean);
+    const cartoes = (Array.isArray(dados.livros) ? dados.livros : []).map((livro) => cartaoLivro(livro, termo)).filter(Boolean);
     lista.replaceChildren(...cartoes);
     lista.hidden = !cartoes.length;
     avisarLivros(cartoes.length

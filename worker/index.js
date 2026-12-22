@@ -321,13 +321,13 @@ function urlGoogleLivros(url) {
 
 async function buscarLivros(env, termo) {
   const url = new URL(LIVROS_API);
-  url.search = new URLSearchParams({ q: `${termo} medicina`, langRestrict: 'pt', maxResults: '12', key: env.GOOGLE_BOOKS_API_KEY });
+  url.search = new URLSearchParams({ q: `${termo} medicina`, langRestrict: 'pt', maxResults: '20', key: env.GOOGLE_BOOKS_API_KEY });
   const resposta = await fetch(url, { signal: AbortSignal.timeout(LIVROS_TIMEOUT_MS) });
   if (!resposta.ok) throw Object.assign(new Error(`Google Livros ${resposta.status}`), { status: resposta.status });
   const { items = [] } = await resposta.json();
   const vistos = new Set();
   const livros = [];
-  for (const { id, volumeInfo: v = {} } of items) {
+  for (const { id, volumeInfo: v = {}, accessInfo: acesso = {} } of items) {
     const titulo = [v.title, v.subtitle].filter((t) => typeof t === 'string' && t.trim()).join(': ');
     const link = urlGoogleLivros(v.previewLink) ?? urlGoogleLivros(v.infoLink);
     if (!id || vistos.has(id) || !titulo || !link) continue; // sem título ou link oficial, fica de fora
@@ -340,9 +340,11 @@ async function buscarLivros(env, termo) {
       ano: /^\d{4}/.exec(v.publishedDate ?? '')?.[0] ?? '',
       capa: urlGoogleLivros(v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail),
       url: link,
+      previa: acesso.viewability === 'PARTIAL' || acesso.viewability === 'ALL_PAGES',
     });
   }
-  return livros;
+  // Primeiro os que têm prévia; dentro de cada grupo, a ordem do Google.
+  return [...livros.filter((l) => l.previa), ...livros.filter((l) => !l.previa)].slice(0, 12);
 }
 
 // Do corpo de um 429 do Gemini, só a cota estourada e a espera pedida (em segundos).
