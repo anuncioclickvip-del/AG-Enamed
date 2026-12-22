@@ -7,6 +7,14 @@ enabled = true
 invocation_logs = true
 persist = true
 
+# Banco de questões: gera 10 questões por dia às 03:00 de Brasília (06:00 UTC), para revisão.
+[triggers]
+crons = ["0 6 * * *"]
+
+# "nao" desliga o cron e a rota /banco/gerar.
+[vars]
+BANCO_ATIVO = "sim"
+
 [[ratelimits]]
 name = "LIMITE_POR_CONTA"
 namespace_id = "1001"

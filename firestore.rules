@@ -519,6 +519,8 @@ service cloud.firestore {
             && request.resource.data.dias == request.resource.data.acrescimo);
     }
 
+    // banco_meta/{doc}: controle do gerador de questões (worker/banco.js), só pelo Worker
+    // com service account. Sem regra aqui: o app não lê nem grava.
     // O que não foi liberado acima fica bloqueado para todos, inclusive para o admin.
   }
 }

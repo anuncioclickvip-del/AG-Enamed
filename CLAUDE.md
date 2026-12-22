@@ -85,6 +85,23 @@ Exceção no `worker/index.js` (autorizada em 22/12/2026), sem mudar o contrato:
   avaliação presencial ou UPA/PS/192 se houver sinal de alerta, e mantém liberado o estudo
   teórico e as questões de prova; sem mudar o contrato de `/chat`
 
+Banco de questões por IA, Etapa 1 (autorizado em 22/12/2026):
+
+- `worker/banco.js` gera questões com o `MODEL` do Tutor e busca na web (sem busca, não gera),
+  valida no código (4 alternativas, exatamente 1 correta, caso clínico com idade e sexo, fonte
+  com ano e link `https://` do `groundingMetadata`) e descarta a que o `MODEL_RESERVA`, sem
+  busca, não acertar às cegas
+- grava em `questoes/{id}` e `gabaritos/{id}` (id `ia-` + hash do enunciado, sem sobrescrever)
+  sempre com status `em_revisao` e `autorUid: 'gerador-ia'`; só uma pessoa da equipe publica,
+  pela Área editorial. Saúde Mental fica fora da geração automática
+- grava com a service account do segredo `FIREBASE_SA_JSON` (papel Cloud Datastore User), só
+  em `questoes`, `gabaritos` e `banco_meta`; `banco_meta` não tem acesso pelo app
+- limites: 2 questões por área, até 15 chamadas ao Gemini por execução, 1 hora entre gerações
+  manuais da mesma área
+- `worker/wrangler.toml`: cron `0 6 * * *` (03:00 de Brasília, 5 grandes áreas, a quinta
+  alterna Medicina da Família e Saúde Coletiva) e `BANCO_ATIVO` (`"nao"` desliga tudo)
+- `worker/index.js`: import de `banco.js`, rota `POST /banco/gerar` e `scheduled`
+
 ## Assinatura
 
 - Sem cobrança, bloqueio de acesso ou período de teste até o gateway, os webhooks e a isenção dos admins estarem prontos e aprovados.
@@ -100,6 +117,7 @@ Exceção no `worker/index.js` (autorizada em 22/12/2026), sem mudar o contrato:
 - Sucesso: `{ reply, usadoWeb, sources: [{ title, url }], searchSuggestions, limite }`
 - `POST /limite` com `{ idToken }`: `{ limite }`, sem gastar consulta
 - `POST /books` com `{ q, idToken }` (`q` de 2 a 100 caracteres): `{ livros: [{ id, titulo, autores, editora, ano, capa, url, previa }] }`; `capa` pode ser `null`; `previa` é booleano; sem gastar consulta
+- `POST /banco/gerar` com `{ area, idToken }`, só para as contas de `isAdmin()` com e-mail verificado (`area`: `clinica-medica`, `pediatria`, `ginecologia-obstetricia`, `cirurgia-geral`, `medicina-familia-comunidade` ou `saude-coletiva`): `{ geradas, descartadas: [{ area, motivo }] }`; não gasta consulta do Tutor
 - `limite`: `{ maximo, usadas, restantes, renovaEm }`, ou `{ isento: true }` para as contas de `isAdmin()`
 - Limite de 8 por dia (fuso `America/Sao_Paulo`): status 429 com `{ error, limite, diario: true }`
 - Erro: `{ error }`, com status 400, 401, 403, 413, 429, 500, 502, 503 ou 504

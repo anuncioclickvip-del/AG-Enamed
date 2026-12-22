@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { gerarLote, AREAS_DO_BANCO } from './banco.js';
 
 const MODEL = 'gemini-3.8-flash';
 const MODEL_RESERVA = 'gemini-3.5-flash-lite'; // usado sem busca quando o principal retorna 429
@@ -71,7 +72,7 @@ export default {
     const json = (data, status = 200) => Response.json(data, { status, headers: cors });
 
     const rota = new URL(request.url).pathname;
-    if (rota !== '/chat' && rota !== '/limite' && rota !== '/books') return json({ error: 'Rota não encontrada.' }, 404);
+    if (!['/chat', '/limite', '/books', '/banco/gerar'].includes(rota)) return json({ error: 'Rota não encontrada.' }, 404);
     if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: 'Origem não permitida.' }, 403);
 
     if (request.method === 'OPTIONS') {
@@ -119,6 +120,24 @@ export default {
       return json({ error: `Entre com sua conta Google para ${para}. Se já entrou, recarregue a página.` }, 401);
     }
     const uid = conta.sub;
+
+    // Banco de questões: só admin, uma área por chamada. Grava "em revisão", nunca publica.
+    if (rota === '/banco/gerar') {
+      if (conta.email_verified !== true || !ADMINS.includes(conta.email)) {
+        return json({ error: 'Só a administração pode gerar questões.' }, 403);
+      }
+      if (env.BANCO_ATIVO !== 'sim') return json({ error: 'A geração de questões está desligada.' }, 503);
+      if (!Object.hasOwn(AREAS_DO_BANCO, body.area)) return json({ error: 'Área inválida.' }, 400);
+      try {
+        const { success } = await env.LIMITE_POR_CONTA.limit({ key: `banco:${uid}` });
+        if (!success) return json({ error: 'Aguarde um minuto e tente de novo.' }, 429);
+        // { geradas, descartadas: [{ area, motivo }] }
+        return json(await gerarLote(env, { areas: [body.area], geradaPor: 'admin', modelo: MODEL, reserva: MODEL_RESERVA }));
+      } catch (error) {
+        console.error('Banco', error.message);
+        return json({ error: error.publico ?? 'Não foi possível gerar as questões agora.' }, error.status ?? 502);
+      }
+    }
 
     // Livros reais do Google Livros. Não gasta consulta do Tutor; a chave fica só aqui.
     if (rota === '/books') {
@@ -246,6 +265,13 @@ export default {
         ctx.waitUntil(contador.devolver(dia).catch((error) => console.error('Contador', error)));
       }
     }
+  },
+
+  // Cron diário (wrangler.toml): 2 questões por grande área, todas para revisão humana.
+  async scheduled(controller, env, ctx) {
+    if (env.BANCO_ATIVO !== 'sim' || !env.GEMINI_API_KEY) return;
+    ctx.waitUntil(gerarLote(env, { geradaPor: 'cron', modelo: MODEL, reserva: MODEL_RESERVA })
+      .then((r) => console.log('Banco', JSON.stringify(r)), (e) => console.error('Banco', e.message)));
   },
 };
 
